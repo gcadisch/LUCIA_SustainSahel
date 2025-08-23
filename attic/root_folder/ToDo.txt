@@ -1,0 +1,153 @@
+Soil PedoTransfer im "normalen" CreateLUTs die rundung auf mehrere Stellen machen. Isz ne Numpy savtxt Geschichte. 
+Diese fmt variable muss anders angepasst werden
+
+##############################
+Numpy Zeugs:
+
+zu, validieren kann man
+n_array
+n_array.all() < 5 and n_array.all() > 2
+
+um einen Range Abzufragen ...
+
+
+
+
+OK: Reihenfolde für die Field Variabeln:
+OK: Im ersten Link steht es sehr gut wie man auch die Reiehnfolge so anpasst wenn die Variablen neu initialisert werden..
+
+OK: https://docs.python.org/2/library/collections.html#collections.OrderedDict
+OK: http://stackoverflow.com/questions/29569603/generate-a-list-of-class-members-that-preserves-their-definition-order
+
+##############################################
+09 Oktober 2015
+SensiTab, die Reihenfolge der Kästen ändern.
+1. Name des Laufes,  
+2. Parameter , 
+3. Soil oder Land Cover Art
+
+
+Die PreView in eigene BOX das es nicht so zappelt !?
+##############################################
+
+
+07 Oktober 2015
+
+Mails Carsten:
+* Sensiivity Analyse Parameter hinzufügen HowTo
+* Datum Typen in Manure und Fertilizer prüfen wegen 01-01 falscher Wert. Vergleichen mit ManagementTab, MessageBox etc ....
+* Datum bei Fertilizer und Manure Deaktivieren mit Rechtklick so wie beim SlashingDay
+
+
+##############################################
+
+
+OK: - Harvest residues tab: Einträge sollten zweikommastellig range 0-1 sein statt tick box
+- Springen zw Spalten mit tab geht nicht mehr
+Springen geht eigentlich man sieht es abernicht weil die Zeile komplett markiert wird.
+Komisch ist das bei LaiInit "inne" gehalten wird. ......
+
+http://stackoverflow.com/questions/23938636/how-to-set-stylesheet-for-the-current-item-in-qtableview
+
+- Wenn man Szenarien kopiert, wäre es gut, den output folder bzw dessen Inhalte davon auszunehmen, dann geht es schneller.
+OK: - Insgesamt sind die Läufe extrem langsam geworden (Faktor 3), seit wir PCRPython verwenden. Gibt es irgendwas, was man aus dem LuciaMaster.py ausgliedern kann, zB GUI-spezifisches, was nur am Anfang einmal durchlaufen muss?
+
+Die expansion rates in dem expansion tab haben den falschen range, müssen von 0-1 gehen in Hundertstel Schritten. Ich habe leider die tabs nicht gefunden, wo ich das hätte ändern können, es reicht, wenn du mir die Stelle angibst.
+
+#################################################################################################
+Kennzeichnung der Tabs wenn Ã„nderungen gemacht wurden.
+	Vorschlag:
+	statt dem isDirtyFlag sirect setzten ein Signal senden so kann in 
+	jedem Tab immer auf das isDirty SIgnal gehÃ¶rt werden
+
+############################# ALTES ZEUGS weit vor November 2015 ######################################
+Pfadvorgabe beim wÃ¤hlen von Defaultparameterlisten so stellen das das Aktuelle 
+Projekt genommen wird per default.
+
+Der zuletzt benutzte Pfad soll gespeichert werden ....
+
+Das gleich gilt fÃ¼r die Wetterdaten ....
+
+Da gibt es noch ein paar andere Ecken wo das angepasst werden muss ...
+
+Dann sollte die Sozio-Öko-GUI noch eingebaut werden
+
+Link zu einer Seite um Tabellen einzulesen etc:
+http://penandpants.com/2012/03/09/reading-text-tables-with-python/
+
+#################################################################
+PlantationTab:
+Berechnung von Interrow == Stimmt meines erachtens noch nicht Frage liegt bei Carsten und Georg
+
+Nach Rücksprache mit Crasten Planting Dans aus dem Land Cover Tab nehemen und nur im Plantation Tab zeigen.
+
+WeedsTab:
+Parameter hinzufügen
+
+########################### Korrekturen und Änderungen in der GUI
+
+Im rubber tab Spalten 4 und 5, potential latex flow und stem fraction, wurden bei mir mit dem Minimum, nicht default initialisiert.
+Im irrigation tab wäre es übersichtlicher, wenn man die Termine mit Rechtsklick auf Null zurücksetzen könnte, so wie die Planting days im Management Tab. Range sollte 1-365 (integers) sein.
+Im Harvest residues tab liegt der default ausserhalb des ranges, sollte 1 sein. 
+
+
+- Plantdensity wird zweimal initialisiert, aus LandcoverLUT, Spalte 20, und PlantationLUT, Spalte 2. Provisorisch:
+self.PlantDensity = ifthenelse(self.Plantation_Switch == 1, lookupscalar(self.PlantationLUT, 2, self.LandCover), lookupscalar(self.LandcoverLUT, 20, self.LandCover))        # [ha^ - 1]
+
+
+‘Crown Radius initial’ in CropTab aus wenn ‘Present vegetation’ an
+
+
+
+
+
+######################################
+Für die timeSerien *.tss
+In Timeoutput.py ganz unten wird der Name für dsa OutputFile mit Pfad erstellt
+
+Reports:
+
+in frameworkBase.py:
+
+Unten Funktion:
+
+  def _reportNew(self,
+    variable,
+    name,
+    style=1):
+    
+    händelt hier die Pfade und Filenamen
+    
+    
+########################################################
+Alle Ordner in Ouputs löschen
+User Fragen ob das OK ist...
+Soll er es von Hand machen ?
+
+
+##########################################################
+LUT Generator:
+Es werden drei Karten benötigt:
+Boden Karte, Land use Karte und Area.map
+die Landuse Karte wird im Land use change Tab gewählt für Jahr 1:
+
+Dann generiert der LUT aus dieen Karten und noch drei LUTs die auch in neuen Tabs erstellt werden müssen neue Karten pro Jahr:
+
+Dazu braucht es eine Jahre SpinBox
+Dann gibt es diese drei Luts:
+
+eine hat pro Jahr eine Zeile und pro Landnutzung einen Spalte.
+
+die nächste hat dann Landnutzung als Zeile und n-Parameter als Spalte
+die nächste hat dann BodenTypen als Zeile und n-Paramter .
+Die n-Paramter  muss der User eintragen. Häufig sind es die geleichen Werte in der Spalte, dazu gibt es eventuell schöne numpy Funktionenn die Listen nach Logik generieren so wie EXCEL
+
+Jede LUT soll ein UnterTab vom LUT Generator werden.
+
+Danach ein Button der den Generator anwirft, nach beenden ein Button der die Karten in den bestehenden Land use change Tab aufnimmt
+
+Numpy funktionen zum serstellen der Listen..
+
+numpy.tile
+numpy.repeat
+

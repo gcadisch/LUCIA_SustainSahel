@@ -1,0 +1,42 @@
+        self.pass_C_top =ifthenelse(self.tops_depth == 0, 0,\
+        max(0, lupy.Passive_C_Top  + self.C_E_pass_change_top))
+
+        self.C_E_pass_change_top = ifthenelse(self.E_soil_av_top <=0, 0,\
+        max(self.E_soil_av_top * scalar(-1.)* pass_C_top_conc, self.C_E_pass_change)) # [Mg C/ha]
+		
+		
+		
+LUCIA		
+        # ------ Passive C    -----------------------------------------------
+        self.Passive_C_Top_Conc = ifthenelse(self.TopSoilMass == 0, 0, self.Passive_C_Top / self.TopSoilMass)  # [Mg/Mg soil]
+        self.Passive_C_Erod_PixTop = self.SedLoadPixTop * self.Passive_C_Top_Conc  # [Mg/Mg] * [Mg/ha]    =  [Mg/ha]
+        pass_cerod_pix = self.Passive_C_Erod_PixTop + self.Passive_C_Erod_PixSub
+        pass_cerod_pix_cov = max(0, cover(pass_cerod_pix, areaaverage(pass_cerod_pix, self.AreaMap)))
+        self.Passive_C_Sed_Land = accuflux(self.LDD, pass_cerod_pix_cov)  # [Mg/ha]
+        self.Passive_C_Sed_Land_Conc = ifthenelse(self.SedLoadLand == 0, 0, self.Passive_C_Sed_Land / self.SedLoadLand)  # [Mg/Mg]
+        self.Pass_C_Dep = self.Deposition * self.Passive_C_Sed_Land_Conc  # [Mg/ha]
+
+		self.Passive_C_Top = max(0, self.Passive_C_Top + self.Active2Passive_C_Top\
+        + self.Slow2Passive_C_Top - self.Passive2Active_C_Top - self.PassiveResp_C_Top\
+        - self.Passive_C_Erod_PixTop + self.Pass_C_Dep)  # [Mg/ha]
+# NEU in lucia:
+# Für Variablen, die es in beiden Modulen gibt:
+# self.Active_C_Top
+# self.Slow_C_Top
+# self.Pasive_C_Top
+# self.Active_C_Sub
+# self.Slow_C_Sub
+# self.Passive_C_Sub
+		self.C_E_pass_change_top = self.Pass_C_Dep - self.Passive_C_Erod_PixTop		
+		
+		self.Passive_C_Top = max(0, self.Passive_C_Top + self.Active2Passive_C_Top\
+        + self.Slow2Passive_C_Top - self.Passive2Active_C_Top - self.PassiveResp_C_Top\
+        + self.C_E_pass_change_top)  # [Mg/ha]
+
+# Für Variablen, die es nur in erodep gibt:
+# surface lm
+# surface ls
+# soil lm top
+# soil lm sub
+# soil ls top
+# soil ls sub

@@ -1,0 +1,23 @@
+LUCIA-CHOICE
+
+Purpose: Choice generates land use (LU) maps for Lucia based on simplified farmer decision rules, so that effects of farmers' decision strategies can be explored.
+In contrast to Lucia standalone and the LUCgenerator, land use change is generated dynamically once per year:
+Lucia sends biophysical information to Choice as basis for decision-making. Choice returns land use and management information to Lucia.
+
+#### TRENNER ####
+
+Rules: Decisions are taken per farm following common decision rules. Farmers allocate land uses to subsistence or commercial ('choice') plots.
+In a first decision round, all households try to allocate the most promising land use to their best choice plot.
+If resource availability or land suitability prevent this, the second-most preferred land use is tested and so on. If a plot cannot be cropped, it is left fallow.
+Subsequently, the second best plot is evaluated for all potential land uses etc, until land uses have been allocated to all plots on all farms.
+The resulting land use map is passed to Lucia.
+
+#### TRENNER ####
+
+Input data: The same maps as for Lucia are used for Choice; in addition a road map needs to be specified.
+General socio-economic information, household assets and fixed costs, land use-specific suitability and decision criteria as well as influence of natural factors
+on subsistence and choice plots are entered into the tabs below. Run-time in years is calculated from Lucia run-time (management tab).
+
+Outputs: Additional Choice outputs can be selected in the Lucia output tab.
+
+Run time in years: [Insert non-editable box showing run-time from management tab]

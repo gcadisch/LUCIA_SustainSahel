@@ -1,0 +1,41 @@
+
+
+LuPy Module HOWTO
+-----------------
+
+21 May 2018
+
+
+The LuPy engine provides a mechanism for creating modules which allow custom processing without having to modify the main engine loop.
+To create a module, you'll need to create a main module class. In the snippet below, this class is called SampleModule. 
+Next this class should be instantiated, and the resulting object should be registered with the LuPy engine with LuPy.addmodule().
+
+
+
+
+class SampleModule:
+
+    def __init__(self):
+        # whatever class initialization code you need goes here
+        pass
+
+    def initial(self, lupy):
+        # called when LuPy.initial is called
+
+    def dynamicICLoopInner1(self, lupy, loop_index):
+        # first entry point, called during LuPy.dynamic
+        # loop_index contains the current index in the LuPy.IC_rounds for loop
+
+    def dynamicICLoopInner2(self, lupy, loop_index):
+        # first entry point, called during LuPy.dynamic
+        # loop_index contains the current index in the LuPy.IC_rounds for loop
+
+
+
+#### Module Registration
+
+# instantiate the module
+sample_module = SampleModule()
+
+# the following line registers the above sample module with the LuPy engine
+lupy.add_module(sample_module) 

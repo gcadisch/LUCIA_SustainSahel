@@ -1,0 +1,66 @@
+Short- and Medium-term Goals
+----------------------------
+
+[X] integrate LIVSIM/GFE
+[X] build exe (contact Jesko if necessary)
+[X] Send a lucia.exe to C Bateki for plausibility testing, incl MPMAS and test data set
+[X] Consolidate MLL (lucia_pylivsim, LIVSIMCoupling, LupyBaseClassRun, helper, LIVSIMExtended(?), others. Move all coupling into MLL_Coupling
+[X] Remove old data exchange from LIVSIM to LUCIA and vice versa
+[X] Replace AGB in arr_agb with grazed_paddock[herd]
+[X] Remove old paddock selection in LIVSIM
+[X] GUI welcome tab with check boxes for all modules
+[X] Ini file to set path
+[X] define loopIndex as a string (solved via loop_index_string())
+[X] Test whether manure quality and quantity from LIVSIM are plugged into LUCIA correctly
+[X] LUCIA not running uncoupled
+[X] save livsim xls and csv outputs in Output (or "1"), not maps folder (otherwise they will be overwritten) # added by CM
+[ ] if Mink agrees on common repository: Compatibility between future versions of GFE and AFRC LIVSIM
+[ ] Develop strategy for coupling with the new Wageningen LIVSIM
+[X] LIVSIM-LUCIA only coupling
+[X] GUI coupling dialog improvements
+[X] Grassland tab (we need an additional first column for the land covers, activate the tab only
+    for those landcovers "Grassland" is checked for in the management tab, and export the data to
+    a look-up table (grassland.lut) in text format)
+[ ] Locale improvements when running with comma decimal separator
+[X] Progress bar fixes (can be disabled during coupled run)
+[ ] Verify version incrementation for developer version (third block), release version (second block)
+[X] Verify why openpyxl is sought in C:\Python27 path and not in WinPython2-7.10 when building an exe
+[ ] Many of the tool tips do not correspond to the correct parameters. There is probably a pattern how they are shifted, but we need to check every individual parameter. Right now, the error occurs in the management section in the Weeding, intercrop, Pruning and Harvest Residues subtabs. I haven't checked the Landcover and Soil sections.
+[X] Run time and latitude in the management tab were still not correctly loaded, but now they are, not clear what caused this change (what else may not be loaded? We need a test here, too).
+[ ] Soil classes are kicked out of the soil tab, at least they are not shown. When clicking on "New soil" the appear one by one again, but additional default soil classes are generated that don't appear in the soil map
+[X] Opening scenario folders from the GUI does not work (not from the data entry GUI nor from the reggae window).
+[X] The grassland module is not found in src.grassland when running from the GUI
+[X] The grassland tab is not active when "Grassland" is ticked for some land covers in the management tab (and the first column is still missing).
+[ ] Sensitivity run output should go into sensi_1 folder instead of 1 folder, so as to not overwrite normal output
+[X] Progress bar not accurate in LUCIA standalone
+[ ] Hi-res support for LUCIA GUI
+
+Contract Goals
+--------------
+
+[X] Extension and finalisation of model coupling, time required about 1 month.
+[X] Migration Windows → Linux. The actual model file runs under Linux, the GUI does not.
+	To minimise maintenance, we plan to run the GUI on Windows and move its outputs (csv files and PCR maps) to Linux on a virtual machine.
+	This can be installed in 1-2 days, but requires testing (about one week in total).
+[.] Implementation of routines for parameter estimation / optimisation using existing software (Ucode, PEST).
+	Both softwares exist as a Linux version; the task is to get the system running and perform plausibility and performance tests.
+	This will take about 2 weeks.
+[ ] Implementation of the model on a high performance grid.
+	Should be done within 5 days building on assistance from the university's computer centre.
+	Documentation and knowledge transfer to university personnel will take another week.
+[.] GUI amendments. As we develop the model new tabs and functionality will be needed,
+	e.g. tabs to switch modules on and off, for animal- and grazing related inputs as well as
+	visualisation and statistical analysis of model outputs (the statistics side will come from the university side,
+	the programming part relates mainly to (big) data management). This will require about 2 months.
+[ ] Development of testing protocols for spatially explicit model outputs and GUI functioning.
+	This task includes testing the GUI (does it save, open, close, run as expected) as well as the model itself
+	(long-term runs using benchmark datasets). It is not limited to errors, but also to plausibility tests,
+	meaning that a solid understanding of mathematical and biophysical processes is important. Time needed: 2 months.
+[.] Support in PCRPython model development. LUCIA is continuously under development by researchers, who are not programmers.
+	We need support in making the code efficient, robust and modular. This will be a continuous side-business,
+	but can also be expanded ad lib, as we have many pending tasks there. 1 month.
+[.] Code cleaning and documentation: We aim at going open source and for this LUCIA should be in a readable format,
+	redundancies should have been removed and proper documentation added. This will be a continuous process,
+	but two milestones are preparation of two modules, the LUCgenerator and LUCIA-Choice, for publication in SoftwareX or MethodsX. 2 months.
+
+

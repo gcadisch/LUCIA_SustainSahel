@@ -1,0 +1,30 @@
+Further lucia tests:
+
+
+GUI3:
+Tooltips correspond to correct tab columns
++ Tab columns correspond to correct lut columns (important standard procedure after adding columns into tabs)
+Pedotransfer functions updated when changing values in soil tab?
+Present vegetation tab updated correctly after data entry?
+Values exchanged correctly between tabs (e.g. allometry a, b from plant morphology tba into Present vegetation)?
+Are fertiliser, manure, burning etc tabs updated when switching between tabs when a flag is set in the management tab?
+- GUI opens
+- No crash when deleting scenarios
+- No crash when copying scenarios
+Correct data copied into new scenario
+Unsaved changes restored when crashing (currently pink defaults are loaded for unsaved soil / LU types)
+- GUI runs in deterministic mode
+- GUI runs in sensitivity mode
+dev-version and built-in version indicated and called correctly
+dev-version called correctly in Sensi mode
+Coupling and other info on run mod correctly shown in coupling window
++ Coupled MPMAS runs correctly
++ Coupled Choice runs correctly
+LUCgenerator runs correctly
+Version number incremented after successful build (and only then)
++ Maps open correctly in Maps tabs, output tab, sensitivity output tab (for windows also in mapedit)
+Check benchmark variable values for plausibility
+
+lucia script:
+Debugger working correctly (stopping after first variable with mv): Extend the debug mechanism to both SC and IC area map (using or function); test maps AreaMap and LC_IC_bool
+

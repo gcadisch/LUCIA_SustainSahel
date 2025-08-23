@@ -1,0 +1,152 @@
+LUCIA Python 3
+===========================
+Tips and tricks for users
+===========================
+
+Version change:
+Revision 132: Add fine root respiration option --> default=0.01 thus to get same results as with previous versions adjust fine root respiration coefficient = leave respiration coefficient
+
+
+------------------------------------------------------------------------------------------
+Runtime
+if intercrop is on (if one or more LU have intercrops) the run take 2x longer (ca 6 Min. per year under Windows10) !!!! thus for general test of crop parameterisation etc. run them first as sole crops (ca. 3 Min. per year Windows10)
+
+------------------------------------------------------------------------------------------
+2nd Crop
+1) To implement a second crop in a scenario: rev124 (and lower) needs that at least one landcover has no 2ndCrop !!!!
+2) planting date and ID of 2ndCrop in LandCover
+3) 2ndCrop: if different than 1stCrop repeat planting date as plantingday1 (or plantingday2 if that crop is also planted elsewhere as SC at an earlier time)
+
+
+------------------------------------------------------------------------------------------
+Intercrop:
+1) IC: no land use change over years (noLUC) and no2ndCrop --> IC ok
+2) IC: if LUC then any LU with IC needs in all years be intercropped with same or different intercrop
+3) IC: 1stCrop = 2ndCrop --> same IC can operate in both crops cycles --> ok (but needs at least one LU without second crop in LandCoverList)
+4) IC: 1stCrop = 2ndCrop and LUC with IC in both 1st and 2ndCrop with different IC --> ok (but needs at least one LU without second crop in LandCoverList)
+
+5) if no intercropping --> deactivate all IC outputs otherwise error 
+     Example error: 'File "C:\Users\User\Model Development\LUCIA\Git pull\GC_SustainSahel_working copy 1\src\lupy\lucia.py", line 336, in generate_timesseries_output'
+
+------------------------------------------------------------------------------------------
+Manuring and Fertilizing:
+1) no 2ndCrop and no LUC: Crops can be fertilized any time during and before planting
+2) if 2ndCrop: The earlist 1st fertilzer or manure application can be one day after planting !! This applies to both 1st and 2nd crop in this case. (This is because cropID only read in at planting time).
+3) IC: Manure and Fertilizer are added as defined in IC (appl. date earlist 1 day after planting)
+
+
+------------------------------------------------------------------------------------------
+Coarse/fine roots
+			# Allocation of root biomass to fine and coarse roots, first approximation
+			# assuming that WrtFine / WrtCoarse = Wleaf / Wstem and WrtCoarse = w_rt - WrtFine
+
+------------------------------------------------------------------------------------------
+Pruning:
+- pruning rate leaves preferentially higher than that of branches (Note: otherwise calculated LAI_plant values might geht initially very large)
+
+------------------------------------------------------------------------------------------
+Degree Days parameters:
+- DD2Harvest must be greater than DD2Flower !! otherwise crash of crop
+
+------------------------------------------------------------------------------------------
+Surface litter DM: only approx. value as not all inputs have C conc. of 0.42
+			self.surf_lit_dm[LC] = (self.surf_lit_met_c[LC] + self.surf_lit_met_prot_c[LC] + self.surf_lit_struc_c[LC]) / 0.42 # [Mg/ha] only approx. as not all inputs have C conc. of 0.42
+
+------------------------------------------------------------------------------------------
+Condensed PP: only first manure application has CT routine
+				self.ManureApp2_CT_Conc[LC] = scalar(0) # lookupscalar(self.ManureLUT, 9, self.LandCoverList[LC])	# [] condensed tanins
+
+------------------------------------------------------------------------------------------
+Soils:
+- each soil has each own file (soil1, soil2, etc)
+- in each soil file add additional columns with 0 values (default use of inbuild values) for NO2-N, ads_coeff_NO3, ads_coeff_NH4,ads_coeff_K
+- for each new LU created also add a new soil organic matter partitioning lusom (lusom1, lusom2) and initial litter (litterini1, etc)
+- note that initial litter files have 1 additional layer on top corresponding to surface litter
+
+------------------------------------------------------------------------------------------
+Outputs: for 'Rev. XXX' versions
+- many outputs of single crop (SC) automatically provided as tss file (check outputs) --> thus no need to select again as outputs in GUI
+- if soils have less than 5 layers delete corresponding depth outputs in lucia.py
+
+------------------------------------------------------------------------------------------
+Irrigation:
+- Irrigation can be in sole and/or intercrops
+- SC and IC irrigation events are added up (self.irrigation_amount_t)
+- self.irrigation_amount_t is also an output which allows to show events over time
+- Irrigation enters soil via self.rain_eff = self.rain_spat - self.interception + self.irrigation_amount_t (hence undergoes hourly partitioning as rain for infiltration calculations)
+- check if there is any run-off from high irrigation events
+
+- Check irrigation interference with second crop, e.g. second crop in sole mode has low values (not fully clear why yet) if values are given even if irrigation is not ticked
+- When loading old scenarios it may be necessary to re-enter application dates in GUI (or set to 1 respective 01-01 by just double clicking) as it might read in wrong values (e.g. 1999-70, see irrigation.lut)
+
+------------------------------------------------------------------------------------------
+Rooting depth calculations and parameterisation:
+	self.rt_sys_depth_pl[LC] = (self.rtf_sys_vol_pl[LC] / (self.PI * self.rt_sys_shape[LC])) ** (1 / 3.) * 100)	# [m^3/plant] ** (1/3) * 100 = [cm / plant ]
+
+1. Root shape:
+	self.rt_sys_shape[LC] = self.rt_sys_rad_max[LC] / self.rootSysDepthMax[LC]	# []
+	--> Input: Ratio of root radius_max and depth_max strongly influence rooting depth, e.g. larger ratio smaller rooting depth
+
+2. Fine root volume:
+	self.rtf_sys_vol_pl[LC] = self.w_rtf_pl[LC] / self.plant_dens[LC] * self.rt_sys_mass_to_vol[LC]
+	--> the larger weight of fine roots and mass_to_vol (fixed input) = deeper rooting
+
+3. Fine root weight:
+	self.dWrt[LC] = self.dW_wnpkcon[LC] * self.RootRatio[LC]	# [MgDM/d/ha]
+	--> reduced proportional to combined npk stress
+	
+	self.w_rtf[h][LC] = ifthenelse(self.veg_per[LC], max(0, self.w_rtf[h][LC] + self.dw_rtf[h][LC] - self.w_rtf_pruned[h][LC]), 0)	 # [Mg/d/ha]
+	self.w_rtf_pl[LC] = self.w_rtf_pl[LC] + self.w_rtf[h][LC]	 # [Mg/d/ha]
+
+4. Increase root assimilation allocation particularly at start of growth
+
+ 
+------------------------------------------------------------------------------------------
+Plant height and shape parameterisation:
+
+Only trees have a crown. For many non-tree vegetation types the parameter crown radius to plant height ratio thus needs to be set to 0. 
+
+e.g. Maize: Canopy shape=0, also means no branches!! which is correct
+
+Height:
+- different calculations for for trees and annual/herbacious prerennials since sensitivity at low plant weights poor
+- check our calculations refers to stem whereas comon equations refer to AGB
+- Also be aware that height= crown + trunk !! (alternatively use trunk + 1/2 crown??
+- Annuals:
+Cereals: no canopy e.g. no branching --> equation based only on W and DBH
+Herbacious annuals: use crown shape to simulate height (make DBH=0) or a combination with special calibration (but then DBH will not be correct)
+
+------------------------------------------------------------------------------------------
+Dormancy:
+Automatic dormancy works well for tree planting densities of >20 plants/ha. 
+For lower planting densities it might be necessary to use fixed dormancy settings
+ 
+------------------------------------------------------------------------------------------
+
+Manure heap:
+if you like to divert part of the animal excreta of grazing animals to a manure heap add a corresponding manure_heap.lut file into the map folder and activate the following lines in herd_movement.py,
+and deactivate default=1.
+
+Add: manure_heap lut (need to copy in map folder)
+		#self.excreta_field_deposit_prop = scalar(1)	# [] default, proportion of excreta (manure + uring) deposited in field during grazing
+		self.mnaure_heapLUT = ("manure_heap.lut")
+		self.excreta_field_deposit_prop = lookupscalar(self.mnaure_heapLUT, 1)	# []
+		lupy.report(self.excreta_field_deposit_prop, "excretadep")
+
+------------------------------------------------------------------------------------------
+
+BNF:
+New: Choice between 2 options selectable (currently via new_paramters.lut in map folder of scenario, in future option in GUI)
+Option 1: fixed %N (as current with fixed Nfixation given in GUI)
+Option 2: BNF is N demand driven, e.g. variable according to plant available N defizit (between N demand and N plant available in profile), e.g. if enough soil N than no BNF.
+		  In option 2: max %BNF can be set in GUI (same coloum as in fixed option)
+		  In option 2 BNF only starts after 7 days of germination (initiation of nodules and N fix apparatus)
+		  In option 2 there is also the option of a N sparing behaviour, e.g. legumes will not consume all available soil N before starting fixation but leave some mineral N in soil for intercrop plant.
+		  The proportion (0-1, 0=no soil N uptake, 1=all available soil N used first) of N spared can be selected via input (3rd coloum) in new_paramters.lut. 
+
+BNF costs (avg 6.5 gC/gN fixed, implemented by reducing dW_con (available resources) when dW_con > 0
+   Minchin, F.R., Witty, J.F. (2005). Respiratory/Carbon Costs of Symbiotic Nitrogen Fixation in Legumes. In: Lambers, H., Ribas-Carbo, M. (eds) Plant Respiration. Advances in Photosynthesis and Respiration, vol 18. Springer, Dordrecht. https://doi.org/10.1007/1-4020-3589-6_11
+
+Challenge: calculation of self.constr_n[LC] = self.n_plant_av_pr[LC] / self.n_demand[LC] based on self.n_plant_av_pr[LC] from previous time-step thus not exactly true.
+--> use bnf_max for N constraint, plus in future test introducing self.n_plant_av_pr_preliminary[LC] to better approach actual value.
+To obtain max BNF use N Fix = 1 --> N constraint is 1 (no N stress), however, it might be more realistic to use 99 (0.99) %BNf

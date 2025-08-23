@@ -1,0 +1,77 @@
+LUCIA Choice
+Zusammenfassung nach dem Treffen am 25/02/2017
+4. Edit explanation test and optimise image (contents and size / resolution) CM
+
+11. Create further exchange parameters following the example of Act_yield CM 
+
+##########################################################################################################################################
+Done:
+
+2. Stretch layout of sensi tab so that number of CPUs in use can be read JQ
+# 3. Place back-button in map tab next to the road map buttons (instead of top of page) JQ
+4a. Optimise image (contents and size / resolution) CM
+# 4b. Please add second image (pictures/choice_coupling.jpg)
+# 5. Run Coupled Models window: Delete Couple models? dialogue JQ
+# 6. Run Coupled Models window: 6. Disable LUCIA tick box once Choice is selected JQ
+# 7. Run Coupled Models window: Row LUCIA choice should show only Client and Exchange date. Delete daily, yearly. JQ
+8. Choice main: Add years run time as non-editable information calculated from number of days in LUCIA. Run time choice = max(0, (Run time LUCIA - exchange day) // 365 + 1) JQ    
+9. Add report template for Choice and group "Choice" in output parameters, that is only active when Choice runs JQ
+Export ist OK...
+Import muss noch getestet werden
+
+12. Add second map (LC_IC_bool) to debugger. If IntercropModuleOn == 1 iterate over both maps to compare for mv, otherwise only over the original one JQ 
+
+10. Edit self.Act_yield = "yieldc00.365" in a way that the index is called on the data exchange day and then every 365 days JQ
+##########################################################################################################################################
+
+
+
+4. Choice Main tab: Drop-down Menu f√ºr road map. Info welche Karten geladen wurden (Lucia) und wieviele Jahre das Modell l√§uft (nicht editierbar).
+--> Drei Alternativen, Pr‰ferenz: 
+b) raod map als zus‰tzliches drop-down im map tab und hinweis in Choice tab; 
+
+
+Thema Bild :
+Ich hab jetzt in den Text einen Trenner eingebaut:
+#### TRENNER ####
+dieser MUSS da sein wo der Text aufgeteilt wird in Vor Bild und Nach Bild
+An die Stelle #### TRENNER #### kommt dann das Bild... HTML ist nicht mehr notwendig
+
+8. Outputs aus Choice in output tab w√§hlbar
+Was sind die Outputs ?
+Genau definieren welche Karten etc .. 
+Soll das ein eigener Tab im Choice werden ?
+--> am besten w‰re, wenn man die outputs aus Choice ¸ber das report_templates file in den existierenden output tab w‰hlen kˆnnte (mˆgl Problem: Choice outputs gew‰hlt, aber LUCIA standalone laufen lassen)
+
+Zu den Ordnern. Hier m√ºssen wir mal schauen wohin die jeweiligen Karten der Modelle geschrieben werden. Schreibt Choice die Karten in das selbe Verzeichnis wie Lucia ?
+Kann man das √§nderun bzw. muss man es √§ndern ?
+Lucia l√∂scht alles am anfang um eine "saubere" Umgebung im Zileordner zu haben. Was mach Choice hier und wie soll es sich verhalten ?
+	a. Lucia schafft die Grundlage (s√§ubern etc) und Choice geht davon aus "alles ist gut"
+	b. Choice bekommt einen eigenen Ordner !?
+		b1. Wenn ja wie kann man das relaisieren ?
+--> Am besten w‰ren 2 getrennte Ordner wie im MC. Ggf ¸ber timesteps in den Modellen	
+
+
+############################# Notiz ###################################################################################################
+7. Weitere Karten werden √ºbergeben
+Was ist hier gemeint ?
+--> ‹bergaben aus LUCIA an Choice, ich k¸mmer mich im Lucia und Choice Skript darum
+
+2. Karten√ºbergabe: Choice gibt Choice1.map, Choice2.map etc an Lucia. Lucia gibt firYMAS und secYMAS an Choice. 
+	Muss in den Skripten implementiert werden. Die Kopplungslogik √ºbergibt die Karten nicht, da beide Modelle im selben Ordner laufen. Es werden nur "Dummy" Karten √ºbergeben um den Asynchronenaufruf der beiden Modelle zu realisieren
+
+######################## Erledigt ######################################################################################################
+Allgmein: Simulationsbeschreibungen korrigieren (NORMAL, DBG, SENSI etc)
+
+5. Choice General tab: Zeilenzahl bei Wechsel zwischen tabs aktualisieren, Spalten Year (wenn m√∂glich) und Fallow raus
+# Fallow aus dem Decicion Tab ?
+Was soll mit Year passieren ?
+--> Soll aus management tab abgeleitet werden, das geschieht auch schon. Es fehlt nur nocch, dass es sofort aktualisiert wird, wenn man zwischen den Tabs wechselt, nicht erst wenn man die GUI neu ˆffnet.
+
+
+1. Python-Skripte luciaMaster und Choice im Wechsel zum Laufen bringen. 365 Tage Lucia --> 1 mal Choice: 
+	Erledig: OK
+# 3. GUI wird entsprechend ge√§ndert: Im Menu Run coupled models werden f√ºr Choice die Kn√∂pfe Server, Client entfernt. Yearly / Daily wird nicht editierbar (der Benutzer soll aber gewahr sein, dass Lucia 365 und Choice 1x l√§uft). Der √úbergabetag bleibt frei w√§hlbar.
+# 	Erledigt: OK
+# 6. Erste Spalten in Choice general, suitability und Decision criteria editierbar machen
+# Sollte jetzt gehen. In den Tabs giebt es jetzt eine Liste nach den INDEXEN der Parameter in die man ncht editierbar Indexe eintragen kann wenn man m√∂chte ...

@@ -1,0 +1,32 @@
+Mails aus dem Postfach holen:
+
+Mails sollen eine GUID und die Mailadresse ohne @ und den Szenarioname im Header habe
+Das Zipfile auch ....
+
+c83b826e-ce2f-437b-8b95-4ed2781cd0ac___jesko.qu_at_gmx.de___SzenarioOne
+
+
+1-Incomming_Jobs : 			Zip vom Mailserver holen und hier rein 
+	// Ab hier muss es später dann auf dem Server ablaufen (eventuell kann es aber auch alles auf den Parallel-Server)
+2-Jobs_ToDo: 				hier hin entpacken 
+3-Current_Working_Jobs:		Aus "2-Jobs_ToDo" holen und durch PCRaster Bearbeiten (Ist am Ende eventuell auf dem Server) 
+4-Finished_Jobs:			Nach dem Ende hierhin zurück 
+5-Ready_To_Send_Jobs:		Aus "4-Finished_Jobs" holen und Zippen  
+6-Send_And_Finished_Jobs:	nach hier wen erfolgreich gemailt wurde. 
+
+Das Zip file wird in das Workverzeichnis verschoben.
+Hier befinden sich nur Szenarios die Gerechnet werden sollen.
+Ein zeit getriggerter Job rennt hier immer durch und fängt an die Szenarien auf den Server zu legen wo sie bearbeitet werden.
+
+Bearbeitet heißt dann:
+	Entpacken
+	Checken
+	eventuell Status Mail an "Kunden"
+	PCR losrennen lassen
+	Fertige Szenarios werden dann gepackt in das "Finished" Verzeichnis zurück kopiert.
+	Daraus werden sie auf den ProjektServer kopiert (SSH) und die Benachrichtigungsmail generiert und verschickt (kann ja aus dem FileNamen erstellt werden).
+Nach dem Verschieben wird das Zipifle in eine "Finished_AND_Send" Ordner verschoben.
+Hier wird es nach X Tagen gelöscht.
+
+
+

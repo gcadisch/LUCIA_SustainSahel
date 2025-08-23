@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>853</width>
+    <height>679</height>
+   </rect>
+  </property>
+  <property name="minimumSize">
+   <size>
+    <width>400</width>
+    <height>1</height>
+   </size>
+  </property>
+  <property name="windowTitle">
+   <string>LUCIA - Land Use Change Impact Assessment</string>
+  </property>
+  <property name="windowIcon">
+   <iconset resource="../../resources.qrc">
+    <normaloff>:/splash/pictures/logo.png</normaloff>:/splash/pictures/logo.png</iconset>
+  </property>
+  <widget class="QWidget" name="centralwidget">
+   <property name="sizePolicy">
+    <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+     <horstretch>0</horstretch>
+     <verstretch>0</verstretch>
+    </sizepolicy>
+   </property>
+   <property name="minimumSize">
+    <size>
+     <width>400</width>
+     <height>0</height>
+    </size>
+   </property>
+   <layout class="QGridLayout" name="gridLayout">
+    <item row="0" column="0">
+     <layout class="QHBoxLayout" name="horizontalLayout"/>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QMenuBar" name="menubar">
+   <property name="geometry">
+    <rect>
+     <x>0</x>
+     <y>0</y>
+     <width>853</width>
+     <height>21</height>
+    </rect>
+   </property>
+   <widget class="QMenu" name="menu_File">
+    <property name="title">
+     <string>&amp;File</string>
+    </property>
+    <addaction name="actionSave"/>
+    <addaction name="separator"/>
+    <addaction name="actionNewScenario"/>
+    <addaction name="actionCopyScenario"/>
+    <addaction name="actionDeleteScenario"/>
+    <addaction name="separator"/>
+    <addaction name="actionSwitch_watershed"/>
+    <addaction name="separator"/>
+    <addaction name="actionShow_profile_dialog_at_startup"/>
+    <addaction name="separator"/>
+    <addaction name="actionExit"/>
+   </widget>
+   <widget class="QMenu" name="menu_Help">
+    <property name="title">
+     <string>&amp;Help</string>
+    </property>
+    <addaction name="actionAbout_LUCIA"/>
+   </widget>
+   <widget class="QMenu" name="menuModel">
+    <property name="title">
+     <string>Model</string>
+    </property>
+    <widget class="QMenu" name="menuExpert_settings">
+     <property name="title">
+      <string>Expert settings</string>
+     </property>
+     <addaction name="actionBuild_luts_with_header"/>
+    </widget>
+    <addaction name="actionRun_Model"/>
+    <addaction name="actionCreate"/>
+    <addaction name="separator"/>
+    <addaction name="actionRun_Choice"/>
+    <addaction name="actionRun_Coupled_Models"/>
+    <addaction name="separator"/>
+    <addaction name="menuExpert_settings"/>
+   </widget>
+   <widget class="QMenu" name="menuView">
+    <property name="title">
+     <string>View</string>
+    </property>
+    <addaction name="actionShow_default"/>
+   </widget>
+   <widget class="QMenu" name="menuPCRaster_Settings">
+    <property name="title">
+     <string>Tools</string>
+    </property>
+    <addaction name="actionEmail_Settings"/>
+    <addaction name="actionShow_added_scenarios"/>
+    <addaction name="actionSend_added_scenarios"/>
+    <addaction name="separator"/>
+    <addaction name="actionOptions"/>
+   </widget>
+   <addaction name="menu_File"/>
+   <addaction name="menuView"/>
+   <addaction name="menuModel"/>
+   <addaction name="menuPCRaster_Settings"/>
+   <addaction name="menu_Help"/>
+  </widget>
+  <widget class="QStatusBar" name="statusbar"/>
+  <widget class="QToolBar" name="toolBar">
+   <property name="windowTitle">
+    <string>toolBar</string>
+   </property>
+   <attribute name="toolBarArea">
+    <enum>TopToolBarArea</enum>
+   </attribute>
+   <attribute name="toolBarBreak">
+    <bool>false</bool>
+   </attribute>
+   <addaction name="actionSave"/>
+   <addaction name="separator"/>
+   <addaction name="actionRun_Model"/>
+   <addaction name="actionCreate"/>
+   <addaction name="separator"/>
+   <addaction name="actionAbout_LUCIA"/>
+   <addaction name="actionShow_default"/>
+   <addaction name="actionRun_Choice"/>
+   <addaction name="actionRun_Coupled_Models"/>
+   <addaction name="actionJump_Back"/>
+  </widget>
+  <action name="actionSave">
+   <property name="icon">
+    <iconset resource="../../resources.qrc">
+     <normaloff>:/menuActions/pictures/save.png</normaloff>:/menuActions/pictures/save.png</iconset>
+   </property>
+   <property name="text">
+    <string>Save</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+S</string>
+   </property>
+   <property name="visible">
+    <bool>true</bool>
+   </property>
+  </action>
+  <action name="actionAbout_LUCIA">
+   <property name="icon">
+    <iconset resource="../../resources.qrc">
+     <normaloff>:/menuActions/pictures/info.png</normaloff>:/menuActions/pictures/info.png</iconset>
+   </property>
+   <property name="text">
+    <string>About LUCIA</string>
+   </property>
+  </action>
+  <action name="actionPaste">
+   <property name="text">
+    <string>Paste</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+V</string>
+   </property>
+  </action>
+  <action name="actionNewScenario">
+   <property name="text">
+    <string>New Scenario</string>
+   </property>
+   <property name="toolTip">
+    <string>Create a new Scenario for this workingset</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Shift+N</string>
+   </property>
+  </action>
+  <action name="actionExit">
+   <property name="checkable">
+    <bool>false</bool>
+   </property>
+   <property name="checked">
+    <bool>false</bool>
+   </property>
+   <property name="text">
+    <string>Exit</string>
+   </property>
+   <property name="toolTip">
+    <string>Exit Lucia</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Q</string>
+   </property>
+  </action>
+  <action name="actionCreate">
+   <property name="icon">
+    <iconset resource="../../resources.qrc">
+     <normaloff>:/menuActions/pictures/create.png</normaloff>:/menuActions/pictures/create.png</iconset>
+   </property>
+   <property name="text">
+    <string>Create</string>
+   </property>
+   <property name="toolTip">
+    <string>Create only the output files for PCRaster</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Shift+B</string>
+   </property>
+  </action>
+  <action name="actionRun_Model">
+   <property name="icon">
+    <iconset resource="../../resources.qrc">
+     <normaloff>:/menuActions/pictures/run.png</normaloff>:/menuActions/pictures/run.png</iconset>
+   </property>
+   <property name="text">
+    <string>Run Model</string>
+   </property>
+   <property name="toolTip">
+    <string>Create output file and run model with PCRaster</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+B</string>
+   </property>
+  </action>
+  <action name="actionSwitch_watershed">
+   <property name="text">
+    <string>Switch watershed</string>
+   </property>
+   <property name="toolTip">
+    <string>select a different watershed</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Shift+S</string>
+   </property>
+  </action>
+  <action name="actionBuild_luts_with_header">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Build luts with header</string>
+   </property>
+  </action>
+  <action name="actionCopyScenario">
+   <property name="text">
+    <string>Copy Scenario</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Shift+C</string>
+   </property>
+  </action>
+  <action name="actionDeleteScenario">
+   <property name="text">
+    <string>Delete Scenario</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Del</string>
+   </property>
+  </action>
+  <action name="actionShow_default">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="checked">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Show default ...</string>
+   </property>
+   <property name="toolTip">
+    <string>Change the text color of all the values in the tables to see if it is still default value</string>
+   </property>
+  </action>
+  <action name="actionEmail_Settings">
+   <property name="text">
+    <string>Email Settings...</string>
+   </property>
+  </action>
+  <action name="actionShow_added_scenarios">
+   <property name="text">
+    <string>Show added scenarios</string>
+   </property>
+  </action>
+  <action name="actionSend_added_scenarios">
+   <property name="text">
+    <string>Send added scenarios</string>
+   </property>
+  </action>
+  <action name="actionOptions">
+   <property name="text">
+    <string>Options...</string>
+   </property>
+  </action>
+  <action name="actionRun_PCRPyModel">
+   <property name="icon">
+    <iconset resource="../../resources.qrc">
+     <normaloff>:/menuActions/pictures/run_py.png</normaloff>:/menuActions/pictures/run_py.png</iconset>
+   </property>
+   <property name="text">
+    <string>Run Model with Python</string>
+   </property>
+   <property name="toolTip">
+    <string>Create outpufile and run model with PCR-Python</string>
+   </property>
+  </action>
+  <action name="actionShow_profile_dialog_at_startup">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="checked">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Show profile dialog at startup</string>
+   </property>
+  </action>
+  <action name="actionRun_Coupled_Models">
+   <property name="text">
+    <string>Run Coupled Models</string>
+   </property>
+  </action>
+  <action name="actionRun_Choice">
+   <property name="text">
+    <string>Run Choice</string>
+   </property>
+  </action>
+  <action name="actionJump_Back">
+   <property name="icon">
+    <iconset resource="../../resources.qrc">
+     <normaloff>:/menuActions/pictures/back.png</normaloff>:/menuActions/pictures/back.png</iconset>
+   </property>
+   <property name="text">
+    <string>Jump Back</string>
+   </property>
+   <property name="toolTip">
+    <string>Jump tp previos tab</string>
+   </property>
+  </action>
+ </widget>
+ <resources>
+  <include location="../../resources.qrc"/>
+ </resources>
+ <connections/>
+</ui>

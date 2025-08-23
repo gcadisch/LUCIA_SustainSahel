@@ -1,0 +1,38 @@
+<RCC>
+  <qresource prefix="/menuActions">
+    <file>pictures/run_py.png</file>
+    <file>pictures/testPfeil.png</file>
+    <file>pictures/info.png</file>
+    <file>pictures/back.png</file>
+    <file>pictures/next.png</file>
+    <file>pictures/open.png</file>
+    <file>pictures/save.png</file>
+    <file>pictures/run.png</file>
+    <file>pictures/create.png</file>
+  </qresource>
+  <qresource prefix="/splash">
+    <file>pictures/logo.icon</file>
+    <file>pictures/logo.png</file>
+    <file>pictures/splash.png</file>
+  </qresource>
+  <qresource prefix="/choice">
+    <file>pictures/choice_coupling.png</file>
+    <file>pictures/choice_coupling_.png</file>
+    <file>pictures/decision_algorithm3.png</file>
+    <file>src/choice/explanation_text/ChoiceMain.txt</file>
+  </qresource>
+  <qresource prefix="sensitivity">
+    <file>pictures/Question.png</file>
+    <file>pictures/Question_green.png</file>
+    <file>pictures/Question_red.png</file>
+    <file>pictures/lineGraph_logo_frame.png</file>
+    <file>pictures/lineGraph.png</file>
+    <file>pictures/equation.png</file>
+    <file>pictures/SDG.png</file>
+    <file>pictures/Fertilizer.png</file>
+    <file>pictures/lineGraph_logo.png</file>
+    <file>pictures/Planting.png</file>
+    <file>pictures/Plough.png</file>
+    <file>pictures/Burn.png</file>
+  </qresource>
+</RCC>

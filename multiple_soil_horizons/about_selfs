@@ -1,0 +1,75 @@
+class Restaurant(object):
+    bankrupt = False
+    def open_branch(self):
+        if not self.bankrupt:
+            print("branch opened")
+
+x = Restaurant()
+
+x.bankrupt
+# is the same as
+Restaurant().bankrupt
+
+>>> x = Restaurant()
+>>> x.bankrupt
+False
+
+>>> y = Restaurant()
+>>> y.bankrupt = True
+>>> y.bankrupt
+True
+
+>>> x.bankrupt
+False
+
+# The below code is the same as the above code.
+class Restaurant(object):
+    bankrupt = False
+    def open_branch(this):
+        if not this.bankrupt:
+            print("branch opened")
+##################################################
+	def Suit_crop(self, LC_index):
+			for LC_index in range(1, total_LC_Count + 1):
+				# Call suitability function to get self.Select_LU und self.Suit
+				self.Suit_crop(LC_index)
+##################################################
+# https://book.pythontips.com/en/latest/classes.html#instance-class-variables
+class Cal(object):
+    # pi is a class variable
+    pi = 3.142
+
+    def __init__(self, radius):
+        # self.radius is an instance variable
+        self.radius = radius
+
+    def area(self):
+        return self.pi * (self.radius ** 2)
+
+# BUT:
+
+class SuperClass(object):
+    superpowers = []
+
+    def __init__(self, name):
+        self.name = name
+
+    def add_superpower(self, power):
+        self.superpowers.append(power)
+
+foo = SuperClass('foo')
+bar = SuperClass('bar')
+foo.name
+# Output: 'foo'
+
+bar.name
+# Output: 'bar'
+
+foo.add_superpower('fly')
+bar.superpowers
+# Output: ['fly']
+
+foo.superpowers
+# Output: ['fly']
+
+

@@ -1,0 +1,64 @@
+Grazing stimmt noch nicht, es wird in späteren Monaten mehr gefressen als da ist - abwarten, hängt ggf mit fehlendem update AGB zusammen
+# -------------------------------------------------------------------------------------------------
+IC in Livsim Kopplung ermöglichen, dazu muss auch definiert werden welche der Mischkulturen begrast wird
+Dadurch wäre preferential grazing inbegriffen ohne dass man multiple Pixel beweiden muss!
+Dazu müssen PastureConsumption (pasture_1 und pasture_2 in Livsim) und PastureDepleted (aus LUCIA) loopIndex werden
+# -------------------------------------------------------------------------------------------------
+Faeces werden mit SC litter eingebracht oder besser in soil litter ohne loopIndex?
+# -------------------------------------------------------------------------------------------------
+cCovSCD muss immer generiert werden, auch wenn nicht in Outputs gewählt, notwendig für MPMAS
+# -------------------------------------------------------------------------------------------------
+Pasture resources zwischen feeding groups gemäß body weight aufteilen
+# -------------------------------------------------------------------------------------------------
+Grazing on multiple pixels, allocate consumption, falls IC-Beweidung nicht funktioniert
+# -------------------------------------------------------------------------------------------------
+Monthly manure and urine amounts should not be added at once, but daily (implement Livsim equations in LUCIA).
+Depends on C Bateki's formula for faecal_N and urinary_N as well as workaround for faecal_dm (see below).
+# -------------------------------------------------------------------------------------------------
+Alarmknopf: sendAlarm_Livsim = if self.GrazedLeafMass_L[loopIndex] + self.GrazedStemMass_L[loopIndex] < self.PastureComsumption, 1, 0  
+Hierbei muss GrazedLeaf und StemMass auf das jew Pixel bezogen sein (nicht areatotal wegen zukünftig mehrerer Herden), also per numpy
+# -------------------------------------------------------------------------------------------------
+FA: Timing anschauen: Faeces + Urin auf vorige Weide, consumption von zukünftiger Weide? 
+FA: Make PastureConsumption (pasture_1 und pasture_2 in Livsim) loopIndex
+JQ: MLL läuft > 2 Monate?
+JQ: Second crop Problem in MPMAS?
+BW: Define minimum AGB
+BW: Improve biomass reduction in LUCIA
+# -------------------------------------------------------------------------------------------------
+# Proportion between grazed leaves and stems: 1) first leaves, then stems (e.g. for trees); 2) proportionally to their biomass (e.g. only for annuals); 3) user-defined 
+# --- offene Fragen ---------------------------------------
+Faeces Welche Eigenschaften hat der litter?
+
+Schedule of variable exchange incl resp lines in the scripts
+
+# ------ Testing ---------------
+AGBmax is not updated, in the second term (after grazing) the same pixel is still used for grazing despite very little biomass
+SLMC decreasing on grazed plots between exchange days, while increasing at other plots under same crop: Possible as litter decomposition continues were no grazing takes place.
+
+SLMC Anstieg korrekt mit Faeces_C_In, Abfall sobald Weide gewechselt wird: Nicht korrekt!  
+# -------------------------------------------------------------------------------------------------
+
+        self.faec_dm = (self.input_rough_dm * (1 - feed['rough_dmd'] / 1000)) + (
+            self.input_conc_dm * (1 - feed['conc_dmd'] / 1000))
+        faecal_n_forages = \
+            0.1 * feed['rough_udprot'] / 6.25 + \
+            feed['rough_adin'] / 1000 * self.input_rough_dm + \
+            0.25 * feed['rough_mcprot'] / 6.25 + \
+            0.15 * feed['rough_dmtprot'] / 6.25
+        faecal_n_concentrate = \
+            0.1 * feed['conc_udprot'] / 6.25 + \
+            feed['conc_adin'] / 1000 * self.input_conc_dm + \
+            0.25 * feed['conc_mcprot'] / 6.25 + \
+            0.15 * feed['conc_dmtprot'] / 6.25
+        self.faec_n = faecal_n_forages + faecal_n_concentrate
+        self.faec_p = self.p_intake * 0.5            # source Efde, 1996 page 131
+        # source Efde, 1996 page 133-4 Table 9.5
+        self.faec_k = self.k_intake * 0.975 * 0.025
+
+       self.urinary_n = max(0.01, ((self.input_rough_cp + self.input_conc_cp) / 6.25 + n_weight_loss) - self.faec_n - ben - (self.need_lact_mp / 6.25))
+        # source Efde, 1996 page 133-4 Table 9.5
+        self.urinary_k = self.k_intake * 0.975 * 0.975
+        self.urinary_p = self.bw * 2.0e-6                 # source Efde, 1996 page 130
+
+# --------- Solved ----------------------------------------------------------------------------------------
+# slmc einfädeln in SfLMCSC (hier müsste ein starker Anstieg an Tagen 31 und 59 etc zu sehen sein, ist aber nicht so). slmc muss in SfLMCSC (nicht IC) eingefädelt werden. Implikationen für litter properties (CN etc)? 

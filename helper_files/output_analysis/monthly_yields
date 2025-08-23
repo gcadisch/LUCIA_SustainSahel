@@ -1,0 +1,7 @@
+# initial part:
+monthly_yieldCum_L[loopIndex] = 0
+# dynamic part:
+# Gibts schon:
+# self.Yield_L[loopIndex] = ifthenelse(self.D_L[loopIndex] >= 2, self.Wso_L[loopIndex], 0)  # [Mg/ha]
+# In der folgenden Gleichung muss beachtet werden, ob der Yield-Aufruf vor oder nach dem Austausch mit MPMAS stattfindet. Evtl muss es heissen: ifthenelse(self.JulianDay = dataExchangeDay + 1 ...
+monthly_yieldCum_L[loopIndex] = ifthenelse(self.JulianDay = dataExchangeDay, 0, monthly_yieldCum_L[loopIndex] + self.Yield_L[loopIndex])

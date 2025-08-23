@@ -1,0 +1,2210 @@
+# -*- coding: utf-8 -*-
+#! --radians --unittrue  --matrixtable
+
+# 020513: Infiltration defined for subsoil once topsoil is gone (before used to become 0)
+# 150413: Bugfixes in BDTop and N_Soil_Av_Top_Conc
+# Contains RainDuration to limit infiltration (Ksat) to a fraction of the entire day (as long as hourly loop is not implemented)
+# 020413: Erosion can be switched off using Terrestrial eq 0
+# 27/03/13 contains bugfix in SedLoadPix
+# 26/03/13 changes in dWDst
+# Compatible with GUI > 1.2.6
+# Contains GC leaching module
+# Version: 1.2.2 28.Jan 2013 Contains GC's corrections regarding pixel water balance
+# Version: 1.2.1.1 14. Nov 2012 contains bugfixes: Year= ... , which switched one day too early, and CutTreeThisYear= ... , which partly impeded LUC. LAItot perennials after LUC increased (line 708)
+# Version: 1.2.1 13.Oct 2012 contains the rubber module (latex production), bugfix (SubSDepth cannot become zero; wrong parameter assignment from GUI to soil.lut)
+# Version 1.2, Sep 2012
+# Contains P module, changed NPK Plant and Soil reserves, daily updates of bulk density, TPV, FC and PWP, P leaching, no soil water loop
+# Update of development-dependent plant parameters from lut in the dynamic, tree age fix. Improved maintenance respiration, soil respiration and leaf shedding functions.
+
+binding
+End=106;	# [d]
+pixelsize=100;	 # [m^2]
+# ------ Maps ------------------------------------------------------------------
+AreaMap=area.map;                                                            # map delineating the area  (boolean)
+RainMap=rain.map;                                                             # defining area for rainfall (scalar)
+SoilUnit=soil.map;
+LandCover=landcover.map;
+Outflow=outflow.map;                                                              # boolean map defining outflow point
+TestPoints=testpoints.map;                                                    # one point per land use, identical indexing
+DEM=dem.map;                                                                  # elevation model
+LDD=ldd.map;                                                                    # local drain direction map
+Lakes=lakes.map;                                                               # lakes (boolean)
+# ------ Time series -----------------------------------------------------------
+Rainfall=rain1.tss;                                 # [mm/d]                 # Measured rainfall, time series
+I_ET0=eto1.tss;                                     # [mm/d]                 # Measured reference ETP,time series
+Radiation=solarradiation1.tss;                                 # [W/m^2]                # Measured radiation (daily averages)
+Temp=airtemperature1.tss;                                     # [°C]                   # Measured daily air temperature
+SoilTemp=soiltemperature1.tss;                                # [°C]
+# ------ Look up tables ---------------------------------------------------
+ManagementLUT=management.lut;
+FertiliserLUT=fertiliser.lut;
+ManureLUT=manure.lut;
+IrrigationLUT=irrigation.lut;
+PlantStressLUT=plantstress.lut;
+BurnLUT=burn.lut;
+LandcoverLUT=landcover.lut;
+AssimilatesLUT=assimilates.lut;
+NPKPlantLUT=npkplant.lut;
+PlantQualityLUT=plantquality.lut;
+SuccessionLUT=succession.lut;
+LU_SOMInitLUT=lusomInit.lut;
+PlantImpactLUT=plantimpact.lut;
+LitterInitLUT=litterInit.lut;
+SoilLUT=soil.lut;
+RubberLUT=rubber.lut;
+areamap  AreaMap;
+timer    1 End 1;
+repyearly=365+365..endtime;
+repmonthly=15;
+erosion=67,68,128,137,144,146,149,154,172,188,196,201,202,203,214,215,222,223,227,237,251,252,255,265,266,278,287,288,495,502,503,508,523,527,528,536,540,544,548,552,567,576,579,593,624,627,629,631,644,726,850,854,869,873,875,880,893,918,932,941,951,958,960,966,968,971,974,982,983,1004,1018,1193,1201,1232,1242,1246,1259,1261,1263,1274,1290,1292,1298,1299,1300,1301,1307,1321,1335,1338,1339,1340,1341,1347,1358,1527,1528,1588,1597,1604,1606,1609,1614,1632,1648,1656,1661,1662,1663,1674,1675,1682,1683,1687,1697,1711,1712,1715,1725,1726,1738,1747,1748,1955,1962,1963,1968,1983,1987,1988,1996,2000,2004,2008,2012,2027,2036,2039,2053,2084,2087,2089,2091,2104,2186,2310,2314,2329,2333,2335,2340,2353,2378,2392,2401,2411,2418,2420,2426,2428,2431,2434,2442,2443,2464,2478,2653,2661,2692,2702,2706,2719,2721,2723,2734,2750,2752,2758,2759,2760,2761,2767,2781,2795,2798,2799,2800,2801,2807,2818,2987,2988,3048,3057,3064,3066,3069,3074,3092,3108,3116,3121,3122,3123,3134,3135,3142,3143,3147,3157,3171,3172,3175,3185,3186,3198,3207,3208,3415,3422,3423,3428,3443,3447,3448,3456,3460,3464,3468,3472,3487,3496,3499,3513,3544,3547,3549,3551,3564,3646,3770,3774,3789,3793,3795,3800,3813,3838,3852,3861,3871,3878,3880,3886,3888,3891,3894,3902,3903,3924,3938,4113,4121,4152,4162,4166,4179,4181,4183,4194,4210,4212,4218,4219,4220,4221,4227,4241,4255,4258,4259,4260,4261,4267,4278,4447,4448,4508,4517,4524,4526,4529,4534,4552,4568,4576,4581,4582,4583,4594,4595,4602,4603,4607,4617,4631,4632,4635,4645,4646,4658,4667,4668,4875,4882,4883,4888,4903,4907,4908,4916,4920,4924,4928,4932,4947,4956,4959,4973,5004,5007,5009,5011,5024,5106,5230,5234,5249,5253,5255,5260,5273,5298,5312,5321,5331,5338,5340,5346,5348,5351,5354,5362,5363,5384,5398,5573,5581,5612,5622,5626,5639,5641,5643,5654,5670,5672,5678,5679,5680,5681,5687,5701,5715,5718,5719,5720,5721,5727,5738,5907,5908,5968,5977,5984,5986,5989,5994,6012,6028,6036,6041,6042,6043,6054,6055,6062,6063,6067,6077,6091,6092,6095,6105,6106,6118,6127,6128,6335,6342,6343,6348,6363,6367,6368,6376,6380,6384,6388,6392,6407,6416,6419,6433,6464,6467,6469,6471,6484,6566,6690,6694,6709,6713,6715,6720,6733,6758,6772,6781,6791,6798,6800,6806,6808,6811,6814,6822,6823,6844,6858,7033,7041,7072,7082,7086,7099,7101,7103,7114,7130,7132,7138,7139,7140,7141,7147,7161,7175,7178,7179,7180,7181,7187,7198;
+erosiontest=627,628,629,630,631,632,633,634,635,636,637,638;
+initial
+PI=3.141592653;#5897932384626433832795;
+# ------ Catchment -------------------------------------------------------------
+lat=0.365;		# radians latitude
+ElevationWeatherStation=400;
+Slope=slope(DEM);               # [dec %] range 0-1
+SlopeDegrees=scalar(atan(Slope))*180/PI;
+Pixelnumber=maptotal(RainMap);
+Area=areaarea(AreaMap)/10000; # [ha]
+Pits=boolean(if(LDD eq 5,1,0));
+# ------------------------------------------------------------------------------
+# ------ Soil physical ---------------------------------------------------------
+# ------------------------------------------------------------------------------
+TopSDepth=lookupscalar(SoilLUT,1,SoilUnit);   # [cm]
+SubSDepth=lookupscalar(SoilLUT,2,SoilUnit);   # [cm]
+SoilDepth=TopSDepth+SubSDepth;                          # [cm]
+StonesTop=lookupscalar(SoilLUT,3,SoilUnit);   # [dec % vol] Stone contents
+StonesSub=lookupscalar(SoilLUT,4,SoilUnit);   # [dec % vol]
+BDTop=lookupscalar(SoilLUT,29,SoilUnit);       # Bulk density [g cm^-3]=[Mg m^-3]
+BDSub=lookupscalar(SoilLUT,30,SoilUnit);       # [g cm^-3]
+SandTop=lookupscalar(SoilLUT,7,SoilUnit);              # [dec % vol] Sand contents
+SandSub=lookupscalar(SoilLUT,8,SoilUnit);              # [dec % vol]
+ClayTop=lookupscalar(SoilLUT,9,SoilUnit);              # [dec % vol] Clay contents
+ClaySub=lookupscalar(SoilLUT,10,SoilUnit);              # [dec % vol] Clay contents
+P_Sorp_Clay_Top=ClayTop; # [] hier kann ein Koeffizient f�r Tongehalt eingebaut werden
+P_Sorp_Clay_Sub=ClaySub; # [] hier kann ein Koeffizient f�r Tongehalt eingebaut werden
+Corg_Top=lookupscalar(SoilLUT,11,SoilUnit);     # Soil organic carbon:  [% weight]
+Corg_Sub=lookupscalar(SoilLUT,12,SoilUnit);     # [% weight]
+C_SOMTop=Corg_Top*TopSDepth*BDTop;  # [Mg/ha]= [%]*[cm]*[Mg/m^3]
+C_SOMSub=Corg_Sub*SubSDepth*BDSub;  # [Mg/ha]
+NT_Top=lookupscalar(SoilLUT,13,SoilUnit)*BDTop*TopSDepth/10;    # [Mg/ha]
+NT_Sub=lookupscalar(SoilLUT,14,SoilUnit)*BDSub*SubSDepth/10;    # [Mg/ha]
+CN_Soil_Top=if(NT_Top eq 0,25,min(100,max(3,C_SOMTop/NT_Top)));
+CN_Soil_Sub=if(NT_Sub eq 0,25,C_SOMSub/NT_Sub);
+N_Soil_Av_Top=lookupscalar(SoilLUT,15,SoilUnit)*BDTop*TopSDepth/10;    # [Mg/ha]
+N_MinImm_Top=0;
+N_MinImm_Top_Cum=0;
+N_Soil_Av_Sub=lookupscalar(SoilLUT,16,SoilUnit)*BDSub*SubSDepth/10;    # [Mg/ha]
+N_MinImm_Sub=0;
+N_MinImm_Sub_Cum=0;
+
+RootingDepth=0.5;                   # [cm]     # has to be here, input for N_PlantAvTop
+
+
+P_Soil_Av_Top=lookupscalar(SoilLUT,17,SoilUnit)*BDTop*TopSDepth/10000;  # Conversion [mg/kg] to [Mg/ha]
+
+P_Soil_Stable_Top=0.5; # [Mg/ha]
+P_Soil_Av_Sub=lookupscalar(SoilLUT,18,SoilUnit)*BDSub*SubSDepth/10000;  # [Mg/ha]
+P_Soil_Stable_Sub=1; # 4*P_Soil_Av_Sub; # [Mg/ha]
+K_Soil_Av_Top=lookupscalar(SoilLUT,19,SoilUnit)*BDTop*TopSDepth/10;
+K_Soil_Av_Sub=lookupscalar(SoilLUT,20,SoilUnit)*BDTop*TopSDepth/10;  # [Mg/ha]
+Al_ox_Top=0.01; # [] oxalate extractable Al in kg/kg soil
+# Al_ox_Top=lookupscalar(SoilLUT,38,SoilUnit); # [] oxalate extractable Al in kg/kg soil
+P_Sorp_Alox_Top=1*Al_ox_Top; # [] hier kann ein Koeffizient für den Sorptionsfaktor eingebaut werden
+Al_ox_Sub=0.05; # [] oxalate extractable Al in kg/kg soil
+# Al_ox_Sub=lookupscalar(SoilLUT,39,SoilUnit); # [] oxalate extractable Al in kg/kg soil
+P_Sorp_Alox_Sub=Al_ox_Sub; # [] hier kann ein Koeffizient für den Sorptionsfaktor eingebaut werden
+pH_Top=lookupscalar(SoilLUT,21,SoilUnit);
+pH_Sub=lookupscalar(SoilLUT,22,SoilUnit);
+KsatParent=lookupscalar(SoilLUT,23,SoilUnit); # [mm/d]
+P_Desorp_Scaling=0.00015; # 0.00005; # []
+P_conc_in_leachate=0.01; # [mg/L]
+P_SorpCoeff=lookupscalar(SoilLUT,26,SoilUnit);                    # [] share of 1
+P_Release_Parent=lookupscalar(SoilLUT,27,SoilUnit);		# [mg/kg/d]
+K_Release_Parent=lookupscalar(SoilLUT,28,SoilUnit);		# [mg/kg/d]
+TPVTop_rel=lookupscalar(SoilLUT,31,SoilUnit); # [dec % vol]
+TPVTop=TPVTop_rel*TopSDepth*10;      # []*10*Depth[cm]=[mm] Water contents at total pore volume
+TPVSub_rel=lookupscalar(SoilLUT,32,SoilUnit); # [dec % vol]
+TPVSub=TPVSub_rel*SubSDepth*10;      # [mm]
+FCTop=lookupscalar(SoilLUT,33,SoilUnit)*TopSDepth*10;       # [mm] Water contents at field capacity
+FCSub=lookupscalar(SoilLUT,34,SoilUnit)*SubSDepth*10;      # [mm]
+PWPTop=lookupscalar(SoilLUT,35,SoilUnit)*TopSDepth*10;     # [mm] Water contents at permanent wilting point
+PWPSub=lookupscalar(SoilLUT,36,SoilUnit)*SubSDepth*10;     # [mm]
+lambdaTop=lookupscalar(SoilLUT,37,SoilUnit);  # [] Poresize distribution index
+lambdaSub=lookupscalar(SoilLUT,38,SoilUnit);  # []
+KsatTop=lookupscalar(SoilLUT,39,SoilUnit);    # [mm/d] Saturated hydraulic conductivity
+KsatSub=lookupscalar(SoilLUT,40,SoilUnit);    # [mm/d]
+PsiETop=lookupscalar(SoilLUT,41,SoilUnit);    # [kPa] Matric potential at air entry or [m] water column above groundwater
+TopWat=lookupscalar(SoilLUT,24,SoilUnit)*TPVTop;                                             # [mm]
+SubWat=lookupscalar(SoilLUT,25,SoilUnit)*TPVSub;                                             # [mm]
+
+PondMax=2; # Maximum ponding volume [mm]
+SurfaceStorage=1.5;                 # [mm] # Actual ponding volume
+NetCapillTop=if(1+3*lambdaTop eq 0,0,101.2*PsiETop*(2+3*lambdaTop)/(1+3*lambdaTop));  # [mm] Net capillary drive; 101.2 is conversion from [kPa] to [mm] head
+NetCapillSub=if(1+3*lambdaSub eq 0,0,101.2*PsiETop*(2+3*lambdaSub)/(1+3*lambdaSub));  # [mm] Net capillary drive; 101.2 is conversion from [kPa] to [mm] head
+Capillary=0;                                                     # [mm]
+Overflow=0;		                                                 # [mm] # Saturation overflow
+alpha=0.85;		                                                 # [] Constant referring to texture
+RainDuration=2;											 # [h] Average duration of heavy erosive events
+Infiltration_Cum=0;
+DeepInfiltration_Cum=0;
+Percolation_Cum=0;
+Capillary_Cum=0;
+TranspAct_Cum=0;
+EvapSoil_Cum=0;
+EvapTransp_Cum=0;
+DischargeOut_Cum=0;
+SubsoilWaterLoss_Cum=0;
+PixelRunoff_Cum=0;
+Hortonian_Cum=0;
+Overflow_Cum=0;
+LandscapeRunoff_mm_Cum=0;
+LandscapeRunon_mm_Cum=0;
+LandscapeLateral_Cum=0;
+# ------ Leaching --------------------------------------------------------------
+NO3_in_N_Conc_Top=0.1+0.1*pH_Top; 
+NO3_in_N_Conc_Sub=0.1+0.1*pH_Sub; 
+AdsCoeffNO3_Top=(min(0,0.7-0.14*pH_Top)+(0.002*ClayTop*100));  # adopted from Suprayogo etal 2002
+AdsCoeffNO3_Sub=(min(0,0.7-0.14*pH_Sub)+(0.002*ClaySub*100));
+AdsCoeffNH4_Top=0.18*pH_Top+0.02*(1-SandTop)*100+0.16*C_SOMTop;  # adopted from Suprayogo etal 2002
+AdsCoeffNH4_Sub=0.18*pH_Sub+0.02*(1-SandSub)*100+0.16*C_SOMSub;
+Adsorption_Coeff_N_Top=max(0,((AdsCoeffNO3_Top+TPVTop_rel)*(AdsCoeffNH4_Top+TPVTop_rel))/(AdsCoeffNO3_Top+NO3_in_N_Conc_Top*(AdsCoeffNH4_Top-AdsCoeffNO3_Top)+TPVTop_rel));
+Adsorption_Coeff_N_Sub=max(0,((AdsCoeffNO3_Sub+TPVSub_rel)*(AdsCoeffNH4_Sub+TPVSub_rel))/(AdsCoeffNO3_Sub+NO3_in_N_Conc_Sub*(AdsCoeffNH4_Sub-AdsCoeffNO3_Sub)+TPVSub_rel));
+N_LeachVertOutSub_Cum=0;
+N_LeachLatOutSub_Cum=0;
+N_LeachLatInSub_Cum=0;
+# ------ Erosion ---------------------------------------------------------------
+SedConc_thresh=0.15;  # [Mg/m^3] Yu, Soil Sci. Soc. Am. J. 67:251�257 (2003) gives 100kg/m^3 for 10% slope.
+EntrainmentCoeffBarePlotTop=26;  # [Mg soil / mm rain / ha] Entrainment coefficient, erosive force of flow; in Wanulcas 0.002 [Mg soil mm-1 m-2]
+EntrainmentCoeffBarePlotSub=8;  # [Mg soil / mm rain / ha] Entrainment coefficient, erosive force of flow; in Wanulcas 0.002 [Mg soil mm-1 m-2]
+SedLoadLand_Cum=0;
+Deposition_Cum=0;
+C_Eroded=0;
+EnrichmentFactor_N=1.9;
+EnrichmentFactor_P=1;
+EnrichmentFactor_K=1;
+TopSDepthEroded=TopSDepth;
+SubSDepthEroded=SubSDepth;
+SedLoadPixCum=0;
+SoilLoss=0;
+SoilLossCum=SoilLoss;
+Sed_N_av_PixTop=0;
+Sed_N_av_PixSub=0;
+Sed_P_av_PixTop=0;
+Sed_P_av_PixSub=0;
+Sed_K_av_PixTop=0;
+Sed_K_av_PixSub=0;
+N_depos_runon=0;
+P_depos_runon=0;
+K_depos_runon=0;
+# ------------------------------------------------------------------------------
+# ------ Soil chemical ---------------------------------------------------------
+# ------------------------------------------------------------------------------
+P_MinImm_Top=0;                       # [Mg/ha]
+P_MinImm_Sub=0;                       # [Mg/ha]
+K_min_Top=0;
+K_min_Sub=0;
+
+N_PlantUptake=0;                  # [Mg/ha]
+P_PlantUptake=0;                 # [Mg/ha]
+K_PlantUptake=0;                  # [Mg/ha]
+N_PlantUptake_Top=0;
+P_PlantUptake_Top=0;
+K_PlantUptake_Top=0;
+N_PlantUptake_Sub=0;
+P_PlantUptake_Sub=0;
+K_PlantUptake_Sub=0;
+N_LeachTopSub=scalar(AreaMap)*0;                    # [Mg/ha]
+K_LeachTopSub=scalar(AreaMap)*0;                    # [Mg/ha]
+N_LeachTopSub_Cum=0;
+N_LeachLatOut_Cum=0;
+P_min_Top=0.01/BDTop*(TopSDepth/100);
+P_min_Sub=0.01/BDSub*(SubSDepth/100);
+# ------ Nutrient uptake into plant --------------------------------------------
+NFix_Cum=0;
+N_PlantUpCum=0;                     # [Mg/ha]
+P_PlantUpCum=0;                     # [Mg/ha]
+K_PlantUpCum=0;                     # [Mg/ha]
+N_Exported_Cum=0;
+P_Exported_Cum=0;
+K_Exported_Cum=0;
+# ------- Lake-related ---------------------------------------------------------
+LakeCatchment=subcatchment(LDD,Lakes);                                           # Catchment area feeding into lake
+LakeLDD=lddmask(LDD,LakeCatchment);                                              # Local drain direction map for area feeding into the lake
+NoLakeCatch=scalar(AreaMap)-scalar(LakeCatchment);                               # Rest of catchment, not feeding into lake
+LakeArea=areaarea(Lakes);                               # [m^2]
+rLake=sqrt(LakeArea/PI);                                # [m]
+WatLake=0;                                           # [m^3]
+MaxResrDepth=5;                                         # [m]                    # Maximum depth at centre of a (circular) pond
+ActWatLake=0;
+LakeLeak=0;                                             # [mm]
+LakeLeakFraction=0.005;                                  # [] share of 1
+LakeOverFlow=0;
+LakeOverTot=0;                                         # m^3/pixel
+# ------ Stream-related --------------------------------------------------------
+I_SurfLossFrac=0.05;                                    # []                     # A fraction leaking from streamflow
+# ------------------------------------------------------------------------------
+# ------ LandCover ------------------------------------------------------------
+# ------------------------------------------------------------------------------
+LUC_Year=0;
+LUC_switch=0;
+VegPer_Last=0;
+CutTreeThisYear=0;
+LAIcrit=lookupscalar(LandcoverLUT,1,LandCover);     # []
+MaxRootDept=lookupscalar(LandcoverLUT,2,LandCover);        # [cm] Maximum rooting depth determined by species;
+fineRWD=lookupscalar(LandcoverLUT,3,LandCover);        # [Mg/m^3]
+NFixRatio=lookupscalar(LandcoverLUT,5,LandCover);   # []
+kC=lookupscalar(LandcoverLUT,6,LandCover);    # Empirical single crop coefficient for evapotranspiration []
+CropDrought=lookupscalar(LandcoverLUT,7,LandCover);  # []
+WUE=lookupscalar(LandcoverLUT,8,LandCover); # [l/kg biomass] Water use efficiency
+TDbase=lookupscalar(LandcoverLUT,9,LandCover);  # [°C] Base temperature for plant development
+TDmax1=lookupscalar(LandcoverLUT,10,LandCover);     # [°C] Above this temperature growth is linear
+TDmax2=lookupscalar(LandcoverLUT,11,LandCover);     # [°C] Above this temperature growth stagnates
+DD2Flower=lookupscalar(LandcoverLUT,12,LandCover);  # [°d]
+DD2Harvest=lookupscalar(LandcoverLUT,13,LandCover); # [°d]
+Day1stFlower=lookupscalar(LandcoverLUT,14,LandCover);  # [] Julian day
+StartFlowPer=lookupscalar(LandcoverLUT,15,LandCover);  # [] Julian day
+EndFlowPer=lookupscalar(LandcoverLUT,16,LandCover);    # [] Julian day
+AlbedoPlant=lookupscalar(LandcoverLUT,17,LandCover);    # [] Reflection of diffuse light
+FodderIndex_lv=lookupscalar(LandcoverLUT,18,LandCover);  # [] share of 1, part of leaves used as fodder
+FodderIndex_st=lookupscalar(LandcoverLUT,19,LandCover);  # [] share of 1, part of stems used as fodder
+MaintRespCoeff=lookupscalar(LandcoverLUT,20,LandCover);  # Maintenance respiration [kgCO2/day/ha].
+PlantDensity=lookupscalar(LandcoverLUT,21,LandCover);   # [ha^-1]
+LeafTurnoverTime=lookupscalar(LandcoverLUT,22,LandCover); # turnover time [d] of fine roots
+FineRootTurnoverTime=lookupscalar(LandcoverLUT,23,LandCover); # turnover time [d] of fine roots
+RootcoarseProp=lookupscalar(LandcoverLUT,24,LandCover);       # [] proportion of dWrt that becomes structural (coarse)
+Toptlow=lookupscalar(LandcoverLUT,25,LandCover); # optimal lower Temperature for AMD; upper T = TDmax1, GC suggests 25 maize, 23 cassava
+LAIini=lookupscalar(LandcoverLUT,26,LandCover);
+CovEffLitter=lookupscalar(PlantImpactLUT,1,LandCover); # [];
+BDBDRefVeg=lookupscalar(PlantImpactLUT,2,LandCover); # [];
+
+PastLandCover=LandCover;  # []
+
+Annual=lookupscalar(ManagementLUT,1,LandCover);            # []
+Terrestrial=lookupscalar(ManagementLUT,9,LandCover);            # []
+Burn=lookupscalar(ManagementLUT,3,LandCover);
+Plough=lookupscalar(ManagementLUT,4,LandCover);     # [] switch, ploughing yes/no
+PlantingDay1=lookupscalar(ManagementLUT,10,LandCover);   # [] Julian day
+PlantingDay2=lookupscalar(ManagementLUT,11,LandCover);   # [] Julian day
+SecondCropID=lookupscalar(ManagementLUT,12,LandCover);   # [] Julian day
+SlashingDay=lookupscalar(ManagementLUT,13,LandCover);          # [] Julian
+# ------ Options for unconstrained growth --------------------------------------
+N_Limit=lookupscalar(PlantStressLUT,1,LandCover);         # []
+P_Limit=lookupscalar(PlantStressLUT,2,LandCover);         # []
+K_Limit=lookupscalar(PlantStressLUT,3,LandCover);         # []
+WaterLimit=lookupscalar(PlantStressLUT,4,LandCover);      # []
+
+# ------ Succession tab -----------
+W=lookupscalar(SuccessionLUT,1,LandCover);            # [Mg/ha]
+Wrt=lookupscalar(SuccessionLUT,2,LandCover);          # [Mg/ha]
+Wrtcoarse=Wrt*0.7;
+Wrtfine=Wrt-Wrtcoarse;
+Wlv=lookupscalar(SuccessionLUT,3,LandCover);          # [Mg/ha]
+Wso=0; # [Mg/ha] at beginning of the year
+Wst=max(0,W-Wrt-Wlv-Wso);                                     # [Mg/ha]
+LAItot=lookupscalar(SuccessionLUT,5,LandCover);      # [m^2/m^2];
+# ------ Rubber module ----------------------------
+Rubber_Switch=lookupscalar(ManagementLUT,8,LandCover);					# [] Rubber_Switch = 1 for rubber; Rubber_Switch = 0 for plants other than rubber
+Tapping_frequency=lookupscalar(RubberLUT,1,LandCover);		# [1/day] e.g. 0.5 is tapping every other day, 1 tapping every day etc
+Tapping_season_start=lookupscalar(RubberLUT,2,LandCover);	# Julian day when tapping season starts (range 1-365). This value can be > Tapping_season_end.
+# 150 refers to an example from North Thailand, where tapping starts beginning of May (Chantuma et al. 2009).
+Tapping_season_end=lookupscalar(RubberLUT,3,LandCover);		# Julian day when tapping season ends (range 1-365). This value can be < Tapping_season_start.
+# 120 is for an example from North Thailand, where tapping stops by end of April for a month (Chantuma et al. 2009).
+Potential_Latex_flow=lookupscalar(RubberLUT,4,LandCover);	# An estimated maximum latex flow per day (default 10 g per tree at 500 trees per hectare)
+StemFractionFactor=lookupscalar(RubberLUT,5,LandCover);		# Default 1% of the stem biomass (feel free to modify)
+# ------------------------------------------------------
+Tcum=0;                                                 # [degreeday]            # Cumulative temperature sum
+D=0;                                                    # []                     # Plant development stage
+Q10=1.8;                                                # []
+
+VRootstock=Wrt/fineRWD/PlantDensity;                    # [m^3]     # Volume of individual rootstock at start of simulation
+RootingDepth=max(0.5,min(1.5*(VRootstock/PI)**(1/3)*100,MaxRootDept,SoilDepth));
+
+PlantAvWat=if(TopSDepth eq 0 or SubSDepth eq 0,0,TopWat*(min(TopSDepth,RootingDepth)/TopSDepth)+SubWat*(max(0,RootingDepth-TopSDepth)/SubSDepth));  # [mm]
+# ------ Vegetation period -----------------------------------------------------
+VegPer=if(W gt 0, boolean(1),boolean(0));
+SetBack=nominal(0);                                              # []
+PlantAge=scalar(0);
+LastYield=scalar(0);		                                    # [Mg/ha]
+# ------ Management options ----------------------------------------------------
+ManDay1=lookupscalar(ManureLUT,1,LandCover);                            # [] Julian day
+ManDay2=lookupscalar(ManureLUT,9,LandCover);                            # [] Julian day
+ManDay3=lookupscalar(ManureLUT,17,LandCover);                            # [] Julian day
+FertDay1=lookupscalar(FertiliserLUT,1,LandCover);                          # [] Julian day
+FertDay2=lookupscalar(FertiliserLUT,5,LandCover);                          # [] Julian day
+FertDay3=lookupscalar(FertiliserLUT,9,LandCover);                          # [] Julian day
+FertDay4=lookupscalar(FertiliserLUT,13,LandCover);                          # [] Julian day
+FertDay5=lookupscalar(FertiliserLUT,17,LandCover);                          # [] Julian day
+FertDay6=lookupscalar(FertiliserLUT,21,LandCover);                          # [] Julian day
+N_Fert_Cum=0;
+PloughDay1=if(Plough ne 0,PlantingDay1,0);  # [] Julian day of ploughing
+PloughDay2=if(Plough ne 0 and PlantingDay2 ne 0,PlantingDay2,0);  # [] Julian day of ploughing
+# ------------------------------------------------------------------------------
+# ------ Development-dependent plant parameters --------------------------------
+# ------------------------------------------------------------------------------
+# Partitioning as depending on plant development stages
+PRT_D1=lookupscalar(AssimilatesLUT,1,LandCover);    # [] root allocation, cardinal point 1, development
+PRT_P1=lookupscalar(AssimilatesLUT,2,LandCover);    # [] root allocation, cardinal point 2, development
+PRT_D2=lookupscalar(AssimilatesLUT,3,LandCover);    # [] root allocation, cardinal point 1, allocation
+PRT_P2=lookupscalar(AssimilatesLUT,4,LandCover);    # [] root allocation, cardinal point 2, allocation
+PLV_D1=lookupscalar(AssimilatesLUT,5,LandCover);    # [] leaf allocation, cardinal point 1, development
+PLV_P1=lookupscalar(AssimilatesLUT,6,LandCover);   # [] leaf allocation, cardinal point 2, development
+PLV_D2=lookupscalar(AssimilatesLUT,7,LandCover);   # [] leaf allocation, cardinal point 1, allocation
+PLV_P2=lookupscalar(AssimilatesLUT,8,LandCover);   # [] leaf allocation, cardinal point 2, allocation
+PSO_D1=lookupscalar(AssimilatesLUT,9,LandCover);   # [] storage organ allocation, cardinal point 1, development
+PSO_P1=lookupscalar(AssimilatesLUT,10,LandCover);   # [] storage organ allocation, cardinal point 2, development
+PSO_D2=lookupscalar(AssimilatesLUT,11,LandCover);   # [] storage organ allocation, cardinal point 1, allocation
+PSO_P2=lookupscalar(AssimilatesLUT,12,LandCover);   # [] storage organ allocation, cardinal point 2, allocation
+AMD_D1=lookupscalar(AssimilatesLUT,13,LandCover);    # [kgCO2 ha-1 h-1] max assimilation, cardinal point 1, development
+AMD_P1=lookupscalar(AssimilatesLUT,14,LandCover);    # [kgCO2 ha-1 h-1] max assimilation, cardinal point 2, development
+AMD_D2=lookupscalar(AssimilatesLUT,15,LandCover);    # [kgCO2 ha-1 h-1] max assimilation, cardinal point 1, rate
+AMD_P2=lookupscalar(AssimilatesLUT,16,LandCover);    # [kgCO2 ha-1 h-1] max assimilation, cardinal point 1, rate
+SLA_D1=lookupscalar(AssimilatesLUT,17,LandCover);   # [m^2/kg] specific leaf area, cardinal point 1, development
+SLA_P1=lookupscalar(AssimilatesLUT,18,LandCover);   # [m^2/kg] specific leaf area, cardinal point 2, development
+SLA_D2=lookupscalar(AssimilatesLUT,19,LandCover);   # [m^2/kg] specific leaf area, cardinal point 1, SLA
+SLA_P2=lookupscalar(AssimilatesLUT,20,LandCover);   # [m^2/kg] specific leaf area, cardinal point 2, SLA
+
+# ------ NPK target concentrations in tissues as depending on plant development stages
+NTar_lvD1=lookupscalar(NPKPlantLUT,1,LandCover);           # all in [g/g]
+NTar_lvP1=lookupscalar(NPKPlantLUT,2,LandCover);
+NTar_lvD2=lookupscalar(NPKPlantLUT,3,LandCover);
+NTar_lvP2=lookupscalar(NPKPlantLUT,4,LandCover);
+
+NTar_rtD1=lookupscalar(NPKPlantLUT,5,LandCover);
+NTar_rtP1=lookupscalar(NPKPlantLUT,6,LandCover);
+NTar_rtD2=lookupscalar(NPKPlantLUT,7,LandCover);
+NTar_rtP2=lookupscalar(NPKPlantLUT,8,LandCover);
+
+NTar_stD1=lookupscalar(NPKPlantLUT,9,LandCover);
+NTar_stP1=lookupscalar(NPKPlantLUT,10,LandCover);
+NTar_stD2=lookupscalar(NPKPlantLUT,11,LandCover);
+NTar_stP2=lookupscalar(NPKPlantLUT,12,LandCover);
+
+NTar_soD1=lookupscalar(NPKPlantLUT,13,LandCover);
+NTar_soP1=lookupscalar(NPKPlantLUT,14,LandCover);
+NTar_soD2=lookupscalar(NPKPlantLUT,15,LandCover);
+NTar_soP2=lookupscalar(NPKPlantLUT,16,LandCover);
+
+PTar_lvD1=lookupscalar(NPKPlantLUT,17,LandCover);
+PTar_lvP1=lookupscalar(NPKPlantLUT,18,LandCover);
+PTar_lvD2=lookupscalar(NPKPlantLUT,19,LandCover);
+PTar_lvP2=lookupscalar(NPKPlantLUT,20,LandCover);
+
+PTar_rtD1=lookupscalar(NPKPlantLUT,21,LandCover);
+PTar_rtP1=lookupscalar(NPKPlantLUT,22,LandCover);
+PTar_rtD2=lookupscalar(NPKPlantLUT,23,LandCover);
+PTar_rtP2=lookupscalar(NPKPlantLUT,24,LandCover);
+
+PTar_stD1=lookupscalar(NPKPlantLUT,25,LandCover);
+PTar_stP1=lookupscalar(NPKPlantLUT,26,LandCover);
+PTar_stD2=lookupscalar(NPKPlantLUT,27,LandCover);
+PTar_stP2=lookupscalar(NPKPlantLUT,28,LandCover);
+
+PTar_soD1=lookupscalar(NPKPlantLUT,29,LandCover);
+PTar_soP1=lookupscalar(NPKPlantLUT,30,LandCover);
+PTar_soD2=lookupscalar(NPKPlantLUT,31,LandCover);
+PTar_soP2=lookupscalar(NPKPlantLUT,32,LandCover);
+
+KTar_lvD1=lookupscalar(NPKPlantLUT,33,LandCover);
+KTar_lvP1=lookupscalar(NPKPlantLUT,34,LandCover);
+KTar_lvD2=lookupscalar(NPKPlantLUT,35,LandCover);
+KTar_lvP2=lookupscalar(NPKPlantLUT,36,LandCover);
+
+KTar_rtD1=lookupscalar(NPKPlantLUT,37,LandCover);
+KTar_rtP1=lookupscalar(NPKPlantLUT,38,LandCover);
+KTar_rtD2=lookupscalar(NPKPlantLUT,39,LandCover);
+KTar_rtP2=lookupscalar(NPKPlantLUT,40,LandCover);
+
+KTar_stD1=lookupscalar(NPKPlantLUT,41,LandCover);
+KTar_stP1=lookupscalar(NPKPlantLUT,42,LandCover);
+KTar_stD2=lookupscalar(NPKPlantLUT,43,LandCover);
+KTar_stP2=lookupscalar(NPKPlantLUT,44,LandCover);
+
+KTar_soD1=lookupscalar(NPKPlantLUT,45,LandCover);
+KTar_soP1=lookupscalar(NPKPlantLUT,46,LandCover);
+KTar_soD2=lookupscalar(NPKPlantLUT,47,LandCover);
+KTar_soP2=lookupscalar(NPKPlantLUT,48,LandCover);
+# ------ Yield -----------------------------------
+YieldCum=0;
+# ------------------------------------------------------------------------------
+# ------ Fire ------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+BurnDay=lookupscalar(BurnLUT,1,LandCover); # [d]
+BurnEfficacy=lookupscalar(BurnLUT,2,LandCover); # []
+Collect=lookupscalar(BurnLUT,3,LandCover); # switch
+CollectDay=lookupscalar(BurnLUT,4,LandCover); # [d]
+RatioCollected=lookupscalar(BurnLUT,5,LandCover); # []
+RatioStrucInCollected=0.85; # []
+N_Burn2Ash=0.025; # []
+P_Burn2Ash=0.222; # []
+K_Burn2Ash=0.497; # []
+N_Ash=0;
+N_Ash_Cum=0;
+P_Ash=0;
+K_Ash=0;
+N2Air=0;
+P2Air=0;
+K2Air=0;
+N2Air_Cum=0;
+P2Air_Cum=0;
+K2Air_Cum=0;
+# ------------------------------------------------------------------------------
+# ------ Decomposition ---------------------------------------------------------
+# ------------------------------------------------------------------------------
+# ------ Decomposition constants; same for top- and subsoil
+k_SurfLitterMetab=0.025;   # [] def 0.025
+k_SurfLitterStruc=0.0042;  # [] def 0.0042
+k_SoilLitterMetabTop=0.05;   # []  def 0.05
+k_SoilLitterStrucTop=0.013429;  # [] def 0.013429
+k_SoilLitterMetabSub=0.005;   # [] def 0.005
+k_SoilLitterStrucSub=0.0013429;  # [] def 0.0013429
+k_ActiveTop=0.02;         # [] def 0.02
+k_SlowTop=0.000443;         # [] def 0.000443
+k_PassiveTop=0.0000186;     # [] def 0.0000186
+k_ActiveSub=0.002;         # [] def 0.002
+k_SlowSub=0.0000443;         # [] def 0.0000443
+k_PassiveSub=0.00000186;     # [] def 0.00000186
+
+K_relrate=0.8; # [] K release on the day of litterfall
+# ------ Respiration fractions
+RespFracGeneral=0.55;  # [] Share of available C respired. If this is changed, then other respiration fractions may need to be changed too (add up to 1).
+RespFracSurfLitterStruc2Active=0.45;  # []
+RespFracLitterStruc2Slow=0.30;    # []
+
+# ------ CN and CP ratios -------------------------------------------------------
+CNtarget_Metab=25;  # [] CENTURY 11-25. Wanulcas 8
+CN_Struc=150;   # [] CENTURY; fixed ratio, same for soil and surface litter
+CN_Active=8;    # [] CENTURY; same for top- and subsoil
+CN_Slow=11;     # [] CENTURY; same for top- and subsoil
+CN_Passive=11;  # [] CENTURY; same for top- and subsoil
+CP_Struc=1000;  # [] same for top- and subsoil
+CP_Active=250;  # [] same for top- and subsoil   http://www.ctahr.hawaii.edu/mauisoil/c_nutrients02.aspx
+CP_Slow=300;    # [] same for top- and subsoil
+CP_Passive=400; # [] same for top- and subsoil
+
+# ------ Plant Quality and remobilisation of NPK before abscission ----------------------------------------------------------
+Leaf_Lignin=lookupscalar(PlantQualityLUT,1,LandCover); # []
+Stem_Lignin=lookupscalar(PlantQualityLUT,2,LandCover); # []
+Root_Lignin=lookupscalar(PlantQualityLUT,3,LandCover); # []
+RemobilisationEfficiency_N=lookupscalar(PlantQualityLUT,7,LandCover);    # [] # share that goes back into the plant before abscission
+RemobilisationEfficiency_P=lookupscalar(PlantQualityLUT,8,LandCover);    # []
+RemobilisationEfficiency_K=lookupscalar(PlantQualityLUT,9,LandCover);    # []
+
+# ------ Initialisation of some plant growth flows
+dWrt_Top=0;
+dRootVol_Top=0;
+dWrt_Sub=0;
+dRootVol_Sub=0;
+# ------ Surface litter ----------------------------------------------------------
+SurfLitter_DM=lookupscalar(LitterInitLUT,1,LandCover); # [Mg/ha], LU-specific
+SurfLitter_Lignin=lookupscalar(LitterInitLUT,2,LandCover); # []
+SurfLitter_N=lookupscalar(LitterInitLUT,3,LandCover); # []
+SurfLitter_C=SurfLitter_DM*0.42; # [Mg/ha]
+SurfLitterMetab_Share=if(SurfLitter_N eq 0,0,max(0,min(1,0.85-0.018*SurfLitter_Lignin/SurfLitter_N))); # []
+SurfLitterMetab_C=SurfLitterMetab_Share*SurfLitter_C; # [Mg/ha]
+SurfLitterStruc_C=SurfLitter_C-SurfLitterMetab_C; # [Mg/ha]
+SurfLitterStruc_N=SurfLitterStruc_C/CN_Struc; # [Mg/ha]
+SurfLitterMetab_N=max(0.0001,SurfLitter_N*SurfLitter_DM-SurfLitterStruc_N); # [Mg/ha]
+CN_SurfLitterMetab=if(SurfLitterMetab_N eq 0,25,SurfLitterMetab_C/SurfLitterMetab_N); # []
+SurfLitter_P=lookupscalar(LitterInitLUT,4,LandCover)*SurfLitter_DM; # [Mg/ha]
+SurfLitterStruc_P=SurfLitterStruc_C/CP_Struc; # [Mg/ha]
+SurfLitterMetab_P=SurfLitter_P-SurfLitterStruc_P; # [Mg/ha]
+SurfLitterMetab_K=lookupscalar(LitterInitLUT,5,LandCover)*SurfLitter_DM; # [Mg/ha]; all K is metabolic
+CP_SurfLitterMetab=if(SurfLitterMetab_P eq 0,500,min(500,max(90,SurfLitterMetab_C/SurfLitterMetab_P))); # []
+
+# ------ Topsoil litter -------------------------------------------------------------
+SoilLitter_DM_Top=lookupscalar(LitterInitLUT,6,LandCover); # [Mg/ha], LU-specific
+SoilLitter_C_Top=SoilLitter_DM_Top*0.42; # [Mg/ha]
+SoilLitter_Lignin_Top=lookupscalar(LitterInitLUT,7,LandCover); # [] dimensionless concentration
+SoilLitter_N_Conc_Top=lookupscalar(LitterInitLUT,8,LandCover); # [] dimensionless concentration
+SoilLitterMetab_Share_Top=if(SoilLitter_N_Conc_Top eq 0,0,max(0,min(1,0.85-0.018*SoilLitter_Lignin_Top/SoilLitter_N_Conc_Top))); # []
+SoilLitter_N_Top=if(SoilLitter_N_Conc_Top eq 0,0,SoilLitter_C_Top/0.42*SoilLitter_N_Conc_Top); # [Mg/ha]
+CN_SoilLitter_Top=if(SoilLitter_N_Top eq 0,80,SoilLitter_C_Top/SoilLitter_N_Top);
+SoilLitterMetab_C_Top=SoilLitter_C_Top*SoilLitterMetab_Share_Top; # [Mg/ha];
+SoilLitterStruc_C_Top=SoilLitter_C_Top-SoilLitterMetab_C_Top; # [Mg/ha]
+SoilLitterStruc_N_Top=SoilLitterStruc_C_Top/CN_Struc; # [Mg/ha]
+SoilLitterMetab_N_Top=max(0,SoilLitter_N_Top-SoilLitterStruc_N_Top); # [Mg/ha]
+
+SoilLitter_P_Top=(lookupscalar(LitterInitLUT,9,LandCover)/1000000)*SoilLitter_C_Top/0.42; # [Mg/ha]
+SoilLitterStruc_P_Top=SoilLitterStruc_C_Top/CP_Struc; # [Mg/ha]
+SoilLitterMetab_P_Top=SoilLitter_P_Top-SoilLitterStruc_P_Top; # [Mg/ha]
+CP_SoilLitterMetab_Top=if(SoilLitterMetab_P_Top eq 0,500,SoilLitterMetab_C_Top/SoilLitterMetab_P_Top); # []
+SoilLitterMetab_K_Top=lookupscalar(LitterInitLUT,10,LandCover)*SoilLitter_C_Top/0.42; # []*[Mg/ha]/0.42=[Mg/ha]; all K is metabolic
+# ------ Subsoil litter --------------------------------------------------------------
+SoilLitter_DMSub=lookupscalar(LitterInitLUT,11,LandCover); # [Mg/ha], LU-specific
+SoilLitter_C_Sub=SoilLitter_DMSub*0.42; # [Mg/ha]
+SoilLitter_Lignin_Sub=lookupscalar(LitterInitLUT,12,LandCover); # [] dimensionless concentration
+SoilLitter_N_Conc_Sub=lookupscalar(LitterInitLUT,13,LandCover); # [] dimensionless concentration
+SoilLitterMetab_Share_Sub=if(SoilLitter_N_Conc_Sub eq 0,0,max(0,min(1,0.85-0.018*SoilLitter_Lignin_Sub/SoilLitter_N_Conc_Sub))); # [];
+SoilLitter_N_Sub=if(SoilLitter_N_Conc_Sub eq 0,0,SoilLitter_C_Sub/0.42*SoilLitter_N_Conc_Sub); # [Mg/ha]
+CN_SoilLitter_Sub=SoilLitter_C_Sub/SoilLitter_N_Sub;
+SoilLitterMetab_C_Sub=SoilLitter_C_Sub*SoilLitterMetab_Share_Sub; # [Mg/ha];
+SoilLitterStruc_C_Sub=SoilLitter_C_Sub-SoilLitterMetab_C_Sub; # [Mg/ha];
+SoilLitterStruc_N_Sub=SoilLitterStruc_C_Sub/CN_Struc; # [Mg/ha];
+SoilLitterMetab_N_Sub=max(0,SoilLitter_N_Sub-SoilLitterStruc_N_Sub); # [Mg/ha];
+
+SoilLitter_P_Sub=(lookupscalar(LitterInitLUT,14,LandCover)/1000000)*SoilLitter_C_Sub/0.42; # [Mg/ha]
+SoilLitterStruc_P_Sub=SoilLitterStruc_C_Sub/CP_Struc; # [Mg/ha]
+SoilLitterMetab_P_Sub=SoilLitter_P_Sub-SoilLitterStruc_P_Sub; # [Mg/ha]
+CP_SoilLitterMetab_Sub=if(SoilLitterMetab_P_Sub eq 0,500,SoilLitterMetab_C_Sub/SoilLitterMetab_P_Sub); # []
+SoilLitterMetab_K_Sub=lookupscalar(LitterInitLUT,15,LandCover); # []*[Mg/ha]/0.42=[Mg/ha]
+
+# ------ Initialisation of flows ----------------------------------------------------
+CO2_C_Profile_Cum=0;
+# ------------------------------------------------------------------------------
+# ------ SOM section -----------------------------------------------------------
+# ------------------------------------------------------------------------------
+ActiveFracSOMTop=lookupscalar(LU_SOMInitLUT,1,LandCover); # [] LandCover-specific share of active fraction in SOM
+SlowFracSOMTop=lookupscalar(LU_SOMInitLUT,2,LandCover); # [] LandCover-specific share of slow fraction in SOM
+ActiveFracSOMSub=lookupscalar(LU_SOMInitLUT,3,LandCover); # [] LandCover-specific share of active fraction in SOM
+SlowFracSOMSub=lookupscalar(LU_SOMInitLUT,4,LandCover); # [] LandCover-specific share of slow fraction in SOM
+PassiveFracSOMTop=1-ActiveFracSOMTop-SlowFracSOMTop;
+PassiveFracSOMSub=1-ActiveFracSOMSub-SlowFracSOMSub;
+
+Active_C_Top=C_SOMTop*ActiveFracSOMTop;        # [Mg/ha]*[]=[Mg/ha]
+Active_C_Sub=C_SOMSub*ActiveFracSOMSub;        # [Mg/ha]
+Active_N_Top=Active_C_Top/CN_Active;           # [Mg/ha]/[]=[Mg/ha]
+Active_N_Sub=Active_C_Sub/CN_Active;           # [Mg/ha]
+Active_P_Top=Active_C_Top/CP_Active;           # [Mg/ha]
+Active_P_Sub=Active_C_Sub/CP_Active;           # [Mg/ha]
+
+Act_C_Dep=0;
+Slow_C_Dep=0;
+Pass_C_Dep=0;
+
+Active_C_Erod_PixTop=0;
+Active_C_Erod_PixSub=0;
+Slow_C_Erod_PixTop=0;
+Slow_C_Erod_PixSub=0;
+Passive_C_Erod_PixTop=0;
+Passive_C_Erod_PixSub=0;
+
+Slow_C_Top=C_SOMTop*SlowFracSOMTop;            # [Mg/ha]*[]=[Mg/ha]
+Slow_C_Sub=C_SOMSub*SlowFracSOMSub;            # [Mg/ha]
+Slow_N_Top=Slow_C_Top/CN_Slow;                 # [Mg/ha]/[]=[Mg/ha]
+Slow_N_Sub=Slow_C_Sub/CN_Slow;                 # [Mg/ha]
+Slow_P_Top=Slow_C_Top/CP_Slow;                 # [Mg/ha]
+Slow_P_Sub=Slow_C_Sub/CP_Slow;                 # [Mg/ha]
+
+Passive_C_Top=C_SOMTop*PassiveFracSOMTop;   # [Mg/ha]*[]=[Mg/ha]
+Passive_C_Sub=C_SOMSub*PassiveFracSOMSub;   # [Mg/ha]
+Passive_N_Top=Passive_C_Top/CN_Passive;     # [Mg/ha]/[]=[Mg/ha]
+Passive_N_Sub=Passive_C_Sub/CN_Passive;     # [Mg/ha]
+Passive_P_Top=Passive_C_Top/CP_Passive;     # [Mg/ha]
+Passive_P_Sub=Passive_C_Sub/CP_Passive;     # [Mg/ha]
+TempLimSub=1;
+WatLimSub=1;
+
+dynamic
+JulianDay=time() mod 365;
+JulianDay=if(JulianDay gt 0,JulianDay,365);
+Year= (time()-1) idiv 365 +1;
+LandCover=if(JulianDay ne 1,LandCover,
+if(Year eq 1,landcover01.map,
+if(Year eq 2,landcover02.map,
+if(Year eq 3,landcover03.map,
+if(Year eq 4,landcover04.map,
+if(Year eq 5,landcover05.map,
+if(Year eq 6,landcover06.map,
+if(Year eq 7,landcover07.map,
+if(Year eq 8,landcover08.map,
+if(Year eq 9,landcover09.map,
+if(Year eq 10,landcover10.map,
+if(Year eq 11,landcover11.map,
+if(Year eq 12,landcover12.map,
+if(Year eq 13,landcover13.map,
+if(Year eq 14,landcover14.map,
+if(Year eq 15,landcover15.map,
+if(Year eq 16,landcover16.map,
+if(Year eq 17,landcover17.map,
+if(Year eq 18,landcover18.map,
+if(Year eq 19,landcover19.map,
+if(Year eq 20,landcover20.map)))))))))))))))))))));
+# ------ LUC switch -----------
+LUC_Year=if(JulianDay eq 1 and LandCover ne PastLandCover,1,LUC_Year);
+LUC_Year=if(JulianDay eq 1 and LandCover eq PastLandCover,0,LUC_Year);
+LUC_switch=if(LUC_Year eq 1 and VegPer ne VegPer_Last,1,LUC_switch);
+LUC_switch=if(LUC_Year ne 1 or VegPer eq VegPer_Last,0,LUC_switch);
+LUC_switch=boolean(if(JulianDay eq PlantingDay2,if(PlantingDay2 gt PlantingDay1,if(VegPer eq 0,1,0),0),0));
+# ----- Update the land cover map ------------
+# !!! # Following line: Do not remove the blanks around the 'equals' sign [ = ]!
+LandCover = if(JulianDay eq PlantingDay2 and LUC_switch eq 1,nominal(SecondCropID),LandCover);
+# ------ LUC block -----------
+CovEffLitter=if(LUC_switch eq 1,lookupscalar(PlantImpactLUT,1,LandCover),CovEffLitter); # Cover efficiency of litter layer
+BDBDRefVeg=if(LUC_switch eq 1,lookupscalar(PlantImpactLUT,2,LandCover),BDBDRefVeg); # []
+LAIcrit=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,1,LandCover),LAIcrit);
+MaxRootDept=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,2,LandCover),MaxRootDept);
+fineRWD=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,3,LandCover),fineRWD);
+kC=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,6,LandCover),kC);
+CropDrought=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,7,LandCover),CropDrought);
+WUE=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,8,LandCover),WUE);
+TDbase=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,9,LandCover),TDbase);
+TDmax1=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,10,LandCover),TDmax1);
+TDmax2=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,11,LandCover),TDmax2);
+DD2Flower=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,12,LandCover),DD2Flower);
+DD2Harvest=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,13,LandCover),DD2Harvest);
+Day1stFlower=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,14,LandCover),Day1stFlower);
+StartFlowPer=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,15,LandCover),StartFlowPer);
+EndFlowPer=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,16,LandCover),EndFlowPer);
+AlbedoPlant=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,17,LandCover),AlbedoPlant);    # [] Reflection of diffuse light
+FodderIndex_lv=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,18,LandCover),FodderIndex_lv);  # [] share of 1, part of leaves used as fodder
+FodderIndex_st=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,19,LandCover),FodderIndex_st);  # [] share of 1, part of stems used as fodder
+MaintRespCoeff=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,20,LandCover),MaintRespCoeff);  # Maintenance respiration [].
+PlantDensity=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,21,LandCover),PlantDensity);   # [ha^-1]
+LeafTurnoverTime=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,22,LandCover),LeafTurnoverTime); # [d]
+FineRootTurnoverTime=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,23,LandCover),FineRootTurnoverTime); # [d]
+RootcoarseProp=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,24,LandCover),RootcoarseProp);       # [] proportion of dWrt that becomes structural (coarse)
+Toptlow=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,25,LandCover),Toptlow); # optimal lower Temperature for AMD
+LAIini=if(LUC_switch eq 1,lookupscalar(LandcoverLUT,26,LandCover),LAIini);
+# ------ Development dependent ------------------------------------------------
+PRT_D1=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,1,LandCover),PRT_D1);    # [] root allocation, cardinal point 1, development
+PRT_P1=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,2,LandCover),PRT_P1);    # [] root allocation, cardinal point 2, development
+PRT_D2=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,3,LandCover),PRT_D2);    # [] root allocation, cardinal point 1, allocation
+PRT_P2=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,4,LandCover),PRT_P2);    # [] root allocation, cardinal point 2, allocation
+PLV_D1=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,5,LandCover),PLV_D1);    # [] leaf allocation, cardinal point 1, development
+PLV_P1=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,6,LandCover),PLV_P1);   # [] leaf allocation, cardinal point 2, development
+PLV_D2=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,7,LandCover),PLV_D2);   # [] leaf allocation, cardinal point 1, allocation
+PLV_P2=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,8,LandCover),PLV_P2);   # [] leaf allocation, cardinal point 2, allocation
+PSO_D1=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,9,LandCover),PSO_D1);   # [] storage organ allocation, cardinal point 1, development
+PSO_P1=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,10,LandCover),PSO_P1);   # [] storage organ allocation, cardinal point 2, development
+PSO_D2=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,11,LandCover),PSO_D2);   # [] storage organ allocation, cardinal point 1, allocation
+PSO_P2=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,12,LandCover),PSO_P2);   # [] storage organ allocation, cardinal point 2, allocation
+AMD_D1=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,13,LandCover),AMD_D1);    # [kgCO2 ha-1 h-1] max assimilation, cardinal point 1, development
+AMD_P1=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,14,LandCover),AMD_P1);    # [kgCO2 ha-1 h-1] max assimilation, cardinal point 2, development
+AMD_D2=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,15,LandCover),AMD_D2);    # [kgCO2 ha-1 h-1] max assimilation, cardinal point 1, rate
+AMD_P2=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,16,LandCover),AMD_P2);    # [kgCO2 ha-1 h-1] max assimilation, cardinal point 1, rate
+SLA_D1=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,17,LandCover),SLA_D1);   # [m^2/kg] specific leaf area, cardinal point 1, development
+SLA_P1=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,18,LandCover),SLA_P1);   # [m^2/kg] specific leaf area, cardinal point 2, development
+SLA_D2=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,19,LandCover),SLA_D2);   # [m^2/kg] specific leaf area, cardinal point 1, SLA
+SLA_P2=if(LUC_switch eq 1,lookupscalar(AssimilatesLUT,20,LandCover),SLA_P2);   # [m^2/kg] specific leaf area, cardinal point 2, SLA
+# ------ NPK target concentrations in tissues as depending on plant development stages
+NTar_lvD1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,1,LandCover),NTar_lvD1);           # all in [g/g]
+NTar_lvP1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,2,LandCover),NTar_lvP1);
+NTar_lvD2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,3,LandCover),NTar_lvD2);
+NTar_lvP2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,4,LandCover),NTar_lvP2);
+
+NTar_rtD1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,5,LandCover),NTar_rtD1);
+NTar_rtP1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,6,LandCover),NTar_rtP1);
+NTar_rtD2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,7,LandCover),NTar_rtD2);
+NTar_rtP2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,8,LandCover),NTar_rtP2);
+
+NTar_stD1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,9,LandCover),NTar_stD1);
+NTar_stP1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,10,LandCover),NTar_stP1);
+NTar_stD2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,11,LandCover),NTar_stD2);
+NTar_stP2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,12,LandCover),NTar_stP2);
+
+NTar_soD1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,13,LandCover),NTar_soD1);
+NTar_soP1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,14,LandCover),NTar_soP1);
+NTar_soD2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,15,LandCover),NTar_soD2);
+NTar_soP2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,16,LandCover),NTar_soP2);
+
+PTar_lvD1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,17,LandCover),PTar_lvD1);
+PTar_lvP1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,18,LandCover),PTar_lvP1);
+PTar_lvD2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,19,LandCover),PTar_lvD2);
+PTar_lvP2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,20,LandCover),PTar_lvP2);
+
+PTar_rtD1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,21,LandCover),PTar_rtD1);
+PTar_rtP1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,22,LandCover),PTar_rtP1);
+PTar_rtD2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,23,LandCover),PTar_rtD2);
+PTar_rtP2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,24,LandCover),PTar_rtP2);
+
+PTar_stD1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,25,LandCover),PTar_stD1);
+PTar_stP1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,26,LandCover),PTar_stP1);
+PTar_stD2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,27,LandCover),PTar_stD2);
+PTar_stP2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,28,LandCover),PTar_stP2);
+
+PTar_soD1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,29,LandCover),PTar_soD1);
+PTar_soP1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,30,LandCover),PTar_soP1);
+PTar_soD2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,31,LandCover),PTar_soD2);
+PTar_soP2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,32,LandCover),PTar_soP2);
+
+KTar_lvD1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,33,LandCover),KTar_lvD1);
+KTar_lvP1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,34,LandCover),KTar_lvP1);
+KTar_lvD2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,35,LandCover),KTar_lvD2);
+KTar_lvP2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,36,LandCover),KTar_lvP2);
+
+KTar_rtD1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,37,LandCover),KTar_rtD1);
+KTar_rtP1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,38,LandCover),KTar_rtP1);
+KTar_rtD2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,39,LandCover),KTar_rtD2);
+KTar_rtP2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,40,LandCover),KTar_rtP2);
+
+KTar_stD1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,41,LandCover),KTar_stD1);
+KTar_stP1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,42,LandCover),KTar_stP1);
+KTar_stD2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,43,LandCover),KTar_stD2);
+KTar_stP2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,44,LandCover),KTar_stP2);
+
+KTar_soD1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,45,LandCover),KTar_soD1);
+KTar_soP1=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,46,LandCover),KTar_soP1);
+KTar_soD2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,47,LandCover),KTar_soD2);
+KTar_soP2=if(LUC_switch eq 1,lookupscalar(NPKPlantLUT,48,LandCover),KTar_soP2);
+# ------ Management tab -------------------------------------------------------
+Annual=if(LUC_switch eq 1,lookupscalar(ManagementLUT,1,LandCover),Annual);            # []
+Terrestrial=if(LUC_switch eq 1,lookupscalar(ManagementLUT,9,LandCover),Terrestrial);            # []
+Plough=if(LUC_switch eq 1,lookupscalar(ManagementLUT,4,LandCover),Plough);     # [] switch, ploughing yes/no
+PlantingDay1=if(LUC_Year eq 1,lookupscalar(ManagementLUT,10,LandCover),PlantingDay1);   # [] Julian day
+PlantingDay2=if(LUC_Year eq 1,lookupscalar(ManagementLUT,11,LandCover),PlantingDay2);   # [] Julian day
+SlashingDay=if(LUC_switch eq 1,lookupscalar(ManagementLUT,13,LandCover),SlashingDay);          # [] Julian
+# ------ Options for unconstrained growth --------------------------------------
+N_Limit=if(LUC_switch eq 1,lookupscalar(PlantStressLUT,1,LandCover),N_Limit);         # []
+P_Limit=if(LUC_switch eq 1,lookupscalar(PlantStressLUT,2,LandCover),P_Limit);         # []
+K_Limit=if(LUC_switch eq 1,lookupscalar(PlantStressLUT,3,LandCover),K_Limit);         # []
+WaterLimit=if(LUC_switch eq 1,lookupscalar(PlantStressLUT,4,LandCover),WaterLimit);      # []
+# ------ Succession tab -----------
+# W=if(LUC_switch eq 1,if(Annual ne 0,0,0.0003*PlantDensity),W);  # [Mg/ha]
+# Wrt=if(LUC_switch eq 1,if(Annual ne 0,0,W*0.4),Wrt); # [Mg/ha]
+# Wlv=if(LUC_switch eq 1,if(Annual ne 0,0,(W-Wrt)*0.7),Wlv); # [Mg/ha]
+# LAIini=if(LUC_switch eq 1,lookupscalar(SuccessionLUT,5,LandCover), LAIini);
+# LAItot=if(LUC_switch eq 1,if(Annual ne 0,LAIini,PlantDensity/10000),LAItot); # [m^2/m^2]
+LAItot=if(LUC_switch eq 1,LAIini,LAItot); # [m^2/m^2]
+# ------ Rubber tab -----------------------
+Rubber_Switch=if(LUC_switch eq 1,lookupscalar(ManagementLUT,8,LandCover),Rubber_Switch);
+Tapping_frequency=if(LUC_switch eq 1,lookupscalar(RubberLUT,1,LandCover),Tapping_frequency);
+Tapping_season_start=if(LUC_switch eq 1,lookupscalar(RubberLUT,2,LandCover),Tapping_season_start);
+Tapping_season_end=if(LUC_switch eq 1,lookupscalar(RubberLUT,3,LandCover),Tapping_season_end);
+Potential_Latex_flow=if(LUC_switch eq 1,lookupscalar(RubberLUT,4,LandCover),Potential_Latex_flow);
+StemFractionFactor=if(LUC_switch eq 1,lookupscalar(RubberLUT,5,LandCover),StemFractionFactor);
+# ------ Meteorological data ---------------------------------------------------
+DailyRain=timeinputscalar(Rainfall,AreaMap);            # [mm]
+GlobalRad=timeinputscalar(Radiation,AreaMap);           # [W/m^2]
+T=timeinputscalar(Temp,AreaMap)+0.005*(ElevationWeatherStation-DEM);      # [�C]
+ET0=timeinputscalar(I_ET0,AreaMap);                     # [mm]                # Measured daily ET0
+AverageSoilT=25;
+MiddleSubsoil=TopSDepth+(SubSDepth-TopSDepth)/2; # [cm]
+SoilTTop=timeinputscalar(SoilTemp,AreaMap);                # [°C]
+SoilTSub=if(MiddleSubsoil eq 0,SoilTTop,if(SoilTTop ge AverageSoilT,min(SoilTTop,max(10,AverageSoilT+(SoilTTop-AverageSoilT)*1/MiddleSubsoil)),min(40,max(SoilTTop,AverageSoilT+(SoilTTop-AverageSoilT)*1/MiddleSubsoil))));
+# ------------------------------------------------------------------------------
+# ------ Pore update w/ BDBDRefVeg ---------------------------------------------
+# ------------------------------------------------------------------------------
+BDTop_prev=BDTop;
+# BDTop=if(TopSDepth gt 0,min(1.8,max(0.8,(BDTop+dWrt_Top/10000)/(1+abs(dRootVol_Top/10000))
+# -(1.8-BDTop)*(1-exp(0.0001))         # term per se is negative
+# -if(JulianDay eq PloughDay1 or JulianDay eq PloughDay2 or JulianDay eq PloughDay3,0.05*abs(0.8-BDTop),0))),0);
+BDTop=min(2.1,max(0.8,if(TopSDepth gt 0,(BDTop+dWrt_Top/10000)/(1+abs(dRootVol_Top/10000))
+-(2.1-BDTop)*(1-exp(0.0001))         # term per se is negative
+-if(JulianDay eq PloughDay1 or JulianDay eq PloughDay2,0.05*abs(0.8-BDTop),0),0)));
+
+TPVTop=if(TopSDepth gt 0 and BDTop gt 0,TPVTop*(BDTop_prev/BDTop)*(TopSDepthEroded/TopSDepth),0); # [mm]
+FCTop=if(TopSDepth gt 0 and BDTop gt 0,FCTop*(BDTop_prev/BDTop)*(TopSDepthEroded/TopSDepth),0); # [mm]
+PWPTop=if(TopSDepth gt 0 and BDTop gt 0,PWPTop*(BDTop_prev/BDTop)*(TopSDepthEroded/TopSDepth),0); # [mm]
+BDSub_prev=BDSub;
+BDSub=min(2.1,max(0.8,(BDSub+dWrt_Sub/10000)/(1+abs(dRootVol_Sub/10000))
+-(2.1-BDTop)*(1-exp(0.0001))));
+
+TPVSub=if(BDSub gt 0,TPVSub*BDSub_prev/BDSub,0); # [mm]
+FCSub=if(BDSub gt 0,FCSub*BDSub_prev/BDSub,0); # [mm]
+PWPSub=if(BDSub gt 0 and SubSDepth gt 0,PWPSub*(BDSub_prev/BDSub)*(SubSDepthEroded/SubSDepth),0); # [mm]
+# ---- Sum up for entire profile depth -----------------------------------------
+TPVProfile=TPVTop+TPVSub;                               # [mm]           # Water holding capacity of the profile at saturation
+FCProfile=FCTop+FCSub;                                  # [mm]           # Field capacity over whole profile
+PWPProfile=PWPTop+PWPSub;                               # [mm]           # PWP over the whole profile
+# ------ Soil mass needed for concentrations of sediment contents -------------
+TopSoilMass=TopSDepth*BDTop*100;	# [cm]*[Mg/m3] = [Mg/ha]; factors 0.01 cm --> m; 10000 m2 --> ha
+# report masstop=TopSoilMass;
+SubSoilMass=SubSDepth*BDSub*100;	# [cm]*[Mg/m3] = [Mg/ha]; factors 0.01 cm --> m; 10000 m2 --> ha
+# report masssub=SubSoilMass;
+# ------------------------------------------------------------------------------
+# ------ Cover, Albedo, Intercepted Evaporation --------------------------------
+# ------------------------------------------------------------------------------
+Cover=if(Annual eq 1,1-exp(-0.5*LAItot),1-exp(-0.4*LAItot));                               # [] share of 1
+Storage=LAItot*Cover*0.2;                               # [mm]
+InterceptEvap=if(Storage eq 0,0,max(Storage*(1-exp(-DailyRain/Storage)),0));    # [mm] Evaporation of intercepted water
+EffRain=DailyRain-InterceptEvap; # [mm]
+# ------------------------------------------------------------------------------
+# ------ Infiltration, Deep Infiltration ----------------------------------------------------------
+# ------------------------------------------------------------------------------
+K_thetaTop=if(TPVTop eq 0 or lambdaTop eq 0,0,max(SurfaceStorage,min(KsatTop,KsatTop*((TopWat/TPVTop)**(3+2/lambdaTop)))));   # [mm/d]
+K_thetaSub=if(TPVSub eq 0 or lambdaSub eq 0,0,min(KsatSub,KsatSub*((SubWat/TPVSub)**(3+2/lambdaSub))));   # [mm/d]
+SatDeficit=max(0.00001,if(TopSDepth gt 0,NetCapillTop*(TPVTop-TopWat),NetCapillSub*(TPVSub-SubWat)));  # [mm]
+InfCumPrev=if(TopSDepth gt 0,TopWat,SubWat);
+Infiltrability_K_two=if(SatDeficit eq 0 or exp(alpha*InfCumPrev/SatDeficit) eq 1,0,                    # [mm]
+if(TopSDepth gt 0,KsatTop/24,KsatSub/24)*RainDuration*(1+alpha/(exp(alpha*InfCumPrev/SatDeficit)-1)));
+
+Infiltration=max(0,min(DailyRain-InterceptEvap,       # [mm]
+if(TopSDepth gt 0,TPVTop-TopWat,TPVSub-SubWat),
+Infiltrability_K_two));
+Infiltration_K_twoTot=maptotal(Infiltration)/1000*pixelsize; # [cbm]
+Infiltration_Cum=Infiltration_Cum+Infiltration;
+SurfaceStorage=max(0,(min(DailyRain-InterceptEvap-Infiltration,PondMax)));  # [mm]
+# ------------------------------------------------------------------------------
+# ------ Deep infiltration -----------------------------------------------------
+# ------------------------------------------------------------------------------
+DeepInfiltration=if(SatDeficit eq 0 or exp(alpha*InfCumPrev/SatDeficit) eq 1,0,max(0,min(TPVSub-SubWat,       # [mm]
+KsatSub/24*RainDuration,
+TopWat-TPVTop+KsatTop*(1+alpha/(exp(alpha*InfCumPrev/SatDeficit)-1)),
+DailyRain-InterceptEvap-Infiltration)));
+DeepInfiltration_Cum=DeepInfiltration_Cum+DeepInfiltration;
+# report checkinf=DailyRain-Infiltration-DeepInfiltration;
+# ------------------------------------------------------------------------------
+# ------ Surface flow ----------------------------------------------------------
+# ------------------------------------------------------------------------------
+Hortonian=max(0,EffRain-Infiltration-DeepInfiltration-SurfaceStorage);  # [mm]
+Hortonian_Cum=Hortonian_Cum+Hortonian;
+# ------------------------------------------------------------------------------
+# ------ Soil Evaporation ------------------------------------------------------
+# ------------------------------------------------------------------------------
+k_global=0.54;   # []
+kR=if(TopSDepth gt 0,if(TopWat ge 0.9*FCTop,1,TopWat/FCTop),
+if(SubWat ge 0.9*FCSub,1,SubWat/FCSub));  # [] reduction factor for low water contents
+BareSoilEvap=min(1.2*ET0*kR,TopWat-PWPTop);  # [mm] Evaporation from bare soil.
+ShadedSoilEvap=BareSoilEvap*exp(-k_global*LAItot); # [mm] Evaporation from shaded soil
+EvapSoil=min(TopWat,(1-Cover)*BareSoilEvap+Cover*ShadedSoilEvap);  # [mm]
+EvapSoilTot=maptotal(EvapSoil)*pixelsize/1000; # [cbm]
+EvapSoil_Cum=EvapSoil_Cum+EvapSoil;
+# ------------------------------------------------------------------------------
+# ------ Potential and actual transpiration ------------------------------------
+# ------------------------------------------------------------------------------
+ETc=ET0*kC; # [mm]
+TranspPot=max(0,min(PlantAvWat,ETc*(1-exp(-k_global*LAItot))));    # [mm]
+DeplFract=max(0,min(0.99,1/(0.76+0.15*ET0)-0.1*(5-CropDrought))); # []
+DeplFract=max(0,min(0.99,if(CropDrought lt 3,DeplFract+(ET0-0.6)/(CropDrought*(CropDrought+3)),DeplFract))); # [] update
+ThetaCritTop=if(TopSDepth gt 0,(1-DeplFract)*(FCTop-PWPTop)+PWPTop,
+(1-DeplFract)*(FCSub-PWPSub)+PWPSub); # [mm]
+ThetaCritSub=(1-DeplFract)*(FCSub-PWPSub)+PWPSub;  # [mm]
+
+PlantAvWat=if(TopSDepth eq 0,0,max(0,TopWat-ThetaCritTop)*min(RootingDepth,TopSDepth)/TopSDepth)+
+if(RootingDepth gt TopSDepth and SubSDepth ne 0,max(0,SubWat-ThetaCritSub)*(RootingDepth-TopSDepth)/SubSDepth,0);
+
+
+TranspRedDrought=if(ThetaCritTop eq PWPTop,0,max(0.001,min(1,
+(TopWat-PWPTop)/(ThetaCritTop-PWPTop))+
+if(RootingDepth le TopSDepth or ThetaCritSub eq PWPSub,0,(SubWat-PWPSub)/(ThetaCritSub-PWPSub))));
+TranspRedStagnic=if(TPVProfile eq FCProfile,0,max(0,min(1,(TPVProfile-TopWat-SubWat)/(TPVProfile-FCProfile))));  # []
+TranspAct=min(TranspRedDrought,TranspRedStagnic)*TranspPot; # [mm/d]
+TranspActTot=maptotal(TranspAct)*pixelsize/1000; # [cbm]
+TranspAct_Cum=TranspAct_Cum+TranspAct;
+EvapTransp=max(0,min(FCProfile-PWPProfile,EvapSoil+TranspAct+InterceptEvap));         # [mm/d]                  # Evapotranspiration
+EvapTranspTot=maptotal(EvapTransp)*pixelsize/1000; # [cbm]
+EvapTransp_Cum=EvapTransp_Cum+EvapTransp;
+# ------------------------------------------------------------------------------
+# ------ Preliminary Topsoil Water Stocks --------------------------------------
+# ------------------------------------------------------------------------------
+TopWatPrel=if(TopSDepth le 0,0,max(0,min(TPVTop,TopWat*(TopSDepthEroded/TopSDepth)+Infiltration+Capillary-EvapSoil-TranspAct)));   # [mm]
+# ------------------------------------------------------------------------------
+# ------ Percolation into Subsoil ------------------------------------------
+# ------------------------------------------------------------------------------
+PercoLat=min(max(0,TopWatPrel-FCTop),KsatTop,KsatSub,max(0,TPVSub-SubWat)); # [mm/d]
+Percolation=if((K_thetaTop+K_thetaSub) eq 0,0,min(max(0,TPVSub-SubWat),                    # [mm]
+PercoLat*(K_thetaSub/(K_thetaTop+K_thetaSub))*(1-SlopeDegrees/90),
+K_thetaSub));
+Percolation_Cum=Percolation_Cum+Percolation;
+# ------------------------------------------------------------------------------
+# ------ Lateral Flow -----------------------------------------------------------
+# ------------------------------------------------------------------------------
+PixelLateral=min(K_thetaTop,PercoLat-Percolation); # [mm]
+LatFlow=max(0,cover(PixelLateral,areaaverage(PixelLateral,AreaMap)));  # [mm]
+LandscapeLateral=accuthresholdflux(LDD,LatFlow,max(0,FCTop-TopWat))*0.001*pixelsize/86400; # [m^3/s]
+LandscapeLateral_Cum=LandscapeLateral_Cum+LandscapeLateral;
+LateralOutflow=accuthresholdflux(LDD,LatFlow,max(0,FCTop-TopWat));   # [mm]
+LateralInflow=accuthresholdstate(LDD,LatFlow,max(0,FCTop-TopWat));   # [mm]
+# ------------------------------------------------------------------------------
+# ------ Topsoil Water Stocks --------------------------------------------------
+# ------------------------------------------------------------------------------
+TopWat=max(PWPTop,min(TPVTop,TopWatPrel+LateralInflow-Percolation-PixelLateral)); #                        # [mm]
+# ------------------------------------------------------------------------------
+# ------ Leaching from topsoil ------------------------------------------------
+# ------------------------------------------------------------------------------
+N_SoluteCon_Leach_Top=if(TopWat eq 0,0,(N_Soil_Av_Top/(Adsorption_Coeff_N_Top*TopSDepth*BDTop*10+TopWat))); # [Mg/ha]/[mm] Solute N conc. in leachate
+N_LeachTopSub=(DeepInfiltration*N_SoluteCon_Leach_Top)+(Percolation*N_SoluteCon_Leach_Top);    # [Mg/ha]
+N_LeachTopSub_Cum=N_LeachTopSub_Cum+N_LeachTopSub;
+PixelN_LeachLatOut=if(TopSDepth eq 0,0,LateralOutflow*N_SoluteCon_Leach_Top);    # [Mg/ha]
+
+N_LeachLatOutPot=max(0,cover(PixelN_LeachLatOut,areaaverage(PixelN_LeachLatOut,AreaMap)));  # [mm]
+N_LeachLatOut=accuthresholdflux(LDD,N_LeachLatOutPot,max(0,FCTop-TopWat));   # [mm]
+N_LeachLatIn=accuthresholdstate(LDD,N_LeachLatOutPot,max(0,FCTop-TopWat));   # [mm]
+N_LeachLatOut_Cum=N_LeachLatOut_Cum+N_LeachLatOut;
+
+P_LeachTopSub=if(TopSDepth eq 0 or P_Soil_Av_Top le P_min_Top,0,0.00001*Percolation*P_conc_in_leachate); # [Mg/ha]; 0.00001 converts mg/L*L/m^2, i.e. mg/m^2, into Mg/ha
+P_LeachLatIn=if(TopSDepth eq 0,0,0.00001*LateralInflow*P_conc_in_leachate); # [Mg/ha]; 0.00001 converts mg/L*L/m^2, i.e. mg/m^2, into Mg/ha
+P_LeachLatOut=if(TopSDepth eq 0 or P_Soil_Av_Top le P_min_Top,0,0.00001*LateralOutflow*P_conc_in_leachate); # [Mg/ha]; 0.00001 converts mg/L*L/m^2, i.e. mg/m^2, into Mg/ha
+# ------------------------------------------------------------------------------
+# ------ Preliminary Subsoil Water ---------------------------------------------
+# ------------------------------------------------------------------------------
+SubWatPrel=SubWat+Percolation+DeepInfiltration;
+# ------------------------------------------------------------------------------
+# ------ Capillary Rise, Loss and Discharge ----------------------------------------
+# ------------------------------------------------------------------------------
+GWdepth=if(TPVTop eq 0 or TPVSub eq 0,SubSDepth,if(SubWat ge TPVSub,TopSDepth-(TopWat/TPVTop)*TopSDepth,TopSDepth+SubSDepth-(SubWat/TPVSub)*SubSDepth));    # [cm]
+ATop=if(TopSDepth eq 0 or FCTop eq 0,
+exp(ln(33)+(1/lambdaSub)*ln(0.1*FCSub/SubSDepth)),
+exp(ln(33)+(1/lambdaTop)*ln(0.1*FCTop/TopSDepth)));
+
+PsiTop=if(lambdaTop eq 0 or TPVTop eq FCTop,0,
+if(TopSDepth gt 0,
+101.971621*if(TopWat lt FCTop,
+ATop*(0.1*TopWat/TopSDepth)**(-1/lambdaTop),
+33-(0.1*(TopWat-FCTop)/TopSDepth)*(33-PsiETop)/(0.1*(TPVTop-FCTop)/TopSDepth)),
+101.971621*if(SubWat lt FCSub,
+ATop*(0.1*SubWat/SubSDepth)**(-1/lambdaSub),
+33-(0.1*(SubWat-FCSub)/SubSDepth)*(33-PsiETop)/(0.1*(TPVSub-FCSub)/SubSDepth)))); # [mm]
+
+Capillary=if(GWdepth eq 0 or TopSDepth eq 0,0,max(0,min(SubWatPrel-PWPSub,   # [mm]
+TPVTop-TopWat,          # [mm]
+K_thetaTop*(0.1*PsiTop/GWdepth-1),
+K_thetaTop)));  # [mm/d]
+
+Capillary_Cum=Capillary_Cum+Capillary;
+
+LossDischarge=min(max(0,SubWatPrel-FCSub-Capillary),K_thetaSub);   # [mm]
+SubsoilWaterLoss=if((SubWatPrel-Capillary) le FCSub or (K_thetaSub+KsatParent) eq 0,0,
+min(LossDischarge*(KsatParent/(K_thetaSub+KsatParent))*(1-0.5/45*SlopeDegrees),
+KsatParent));   # [mm/d]
+
+SubsoilWaterLoss_Cum=SubsoilWaterLoss_Cum+SubsoilWaterLoss;
+PixelDischarge=min(K_thetaSub,LossDischarge-SubsoilWaterLoss);  # [mm]
+DischargePatch=max(0,cover(PixelDischarge,areaaverage(PixelDischarge,AreaMap))); # [mm]
+LandscapeDischarge=accuthresholdflux(LDD,DischargePatch,max(0,FCSub-SubWat))*0.001*pixelsize/86400; # [m^3/s]
+DischargeOut=accuthresholdflux(LDD,DischargePatch,max(0,FCSub-SubWat)); # [mm]
+DischargeOut_Cum=DischargeOut_Cum+DischargeOut;
+DischargeIn=accuthresholdstate(LDD,DischargePatch,max(0,FCSub-SubWat)); # [mm]
+# ------------------------------------------------------------------------------
+# ------ Subsoil Water Stocks --------------------------------------------------
+# ------------------------------------------------------------------------------
+SubWat=max(PWPSub,SubWatPrel+DischargeIn-Capillary-SubsoilWaterLoss-PixelDischarge-Overflow); # [mm]
+# ------ Leaching from subsoil -------------------------------------------------
+N_Soil_Av_Sub=N_Soil_Av_Sub+N_LeachTopSub;  # updating incoming leachate from topsoil 
+N_SoluteCon_Leach_Sub=if(SubWat eq 0,0,(N_Soil_Av_Sub/(Adsorption_Coeff_N_Sub*SubSDepth*BDSub*10+SubWat))); # [Mg/ha]/[mm]
+N_LeachVertOutSub=SubsoilWaterLoss*N_SoluteCon_Leach_Sub;        # [Mg/ha]
+N_LeachVertOutSub_Cum=N_LeachVertOutSub_Cum+N_LeachVertOutSub;
+
+PixelN_LeachLatOutSub=if(SubSDepth eq 0,0,DischargeOut*N_SoluteCon_Leach_Sub);    # [Mg/ha]
+N_LeachLatOutSubPot=max(0,cover(PixelN_LeachLatOutSub,areaaverage(PixelN_LeachLatOutSub,AreaMap)));  # [mm]
+N_LeachLatOutSub=accuthresholdflux(LDD,N_LeachLatOutSubPot,max(0,FCTop-TopWat));   # [mm]
+N_LeachLatInSub=accuthresholdstate(LDD,N_LeachLatOutSubPot,max(0,FCTop-TopWat));   # [mm]
+N_LeachLatOutSub_Cum=N_LeachLatOutSub_Cum+N_LeachLatOutSub;
+N_LeachLatInSub_Cum=N_LeachLatInSub_Cum+N_LeachLatInSub;
+
+P_LeachSubOut=if(P_Soil_Av_Sub le P_min_Sub,0,0.00001*SubsoilWaterLoss*P_conc_in_leachate); # [Mg/ha]; 0.00001 converts mg/L*L/m^2, i.e. mg/m^2, into Mg/ha
+P_LeachBaseIn=0.00001*DischargeIn*P_conc_in_leachate; # [Mg/ha]; 0.00001 converts mg/L*L/m^2, i.e. mg/m^2, into Mg/ha
+P_LeachBaseOut=if(P_Soil_Av_Sub le P_min_Sub,0,0.00001*DischargeOut*P_conc_in_leachate); # [Mg/ha]; 0.00001 converts mg/L*L/m^2, i.e. mg/m^2, into Mg/ha
+# ------------------------------------------------------------------------------
+# ------ Overflow and Surface Runoff -------------------------------------------
+# ------------------------------------------------------------------------------
+Overflow=max(0,(TopWat+SubWat)-(TPVTop+TPVSub)+PercoLat-Percolation-PixelLateral+LossDischarge-SubsoilWaterLoss-PixelDischarge); # [mm]
+Overflow_Cum=Overflow_Cum+Overflow;
+
+PixelRunoff=max(0,Hortonian+Overflow-SurfaceStorage);
+PixelRunoff_Cum=PixelRunoff_Cum+PixelRunoff;
+RunoffPatch=max(0,cover(PixelRunoff,areaaverage(PixelRunoff,AreaMap))); # [mm/d]
+PotInf=if(SatDeficit eq 0 or exp(alpha*InfCumPrev/SatDeficit) eq 1,0,
+if(TopSDepth gt 0,
+max(0,min(TPVTop-TopWat,KsatTop*(1+alpha/(exp(alpha*InfCumPrev/SatDeficit)-1)))),
+max(0,min(TPVSub-SubWat,KsatSub*(1+alpha/(exp(alpha*InfCumPrev/SatDeficit)-1))))));
+PotDeep=if(SatDeficit eq 0 or exp(alpha*InfCumPrev/SatDeficit) eq 1,0,
+max(0.01,min(KsatSub,TopWat-TPVTop+KsatTop*(1+alpha/(exp(alpha*InfCumPrev/SatDeficit)-1)),TPVSub-SubWat)));                            # [mm]
+Space=max(0,PotInf+PotDeep+SurfaceStorage-Infiltration-DeepInfiltration);          # [mm]
+
+LandscapeRunoff_m3=accuthresholdflux(LDD,RunoffPatch,max(0,Space))*0.001*pixelsize/86400; # [m^3/s/pixel]
+LandscapeRunoff_mm=accuthresholdflux(LDD,RunoffPatch,max(0,Space)); # [mm]
+LandscapeRunoff_mm_Cum=LandscapeRunoff_mm_Cum+LandscapeRunoff_mm;
+LandscapeRunon_mm=accuthresholdstate(LDD,RunoffPatch,max(0,Space));   # [mm]
+LandscapeRunon_mm_Cum=LandscapeRunon_mm_Cum+LandscapeRunon_mm;
+TopWat=if(TopSDepth le 0,0,if((PotInf+PotDeep) le 0,TopWat,TopWat+LandscapeRunon_mm*(PotInf/(PotInf+PotDeep)))); # [mm]
+SubWat=if((PotInf+PotDeep) le 0,SubWat,SubWat+LandscapeRunon_mm*(PotDeep/(PotInf+PotDeep))); # [mm]
+# ------------------------------------------------------------------------------
+# ------ Catchment water balance -----------------------------------------------
+# ------------------------------------------------------------------------------
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# ------ Lakes -----------------------------------------------------------------
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# ------ LUCIA PLANT -----------------------------------------------------------
+
+# ------------------------------------------------------------------------------
+# ------ Nutrient inputs -------------------------------------------------------
+N_atmo=0.14*sqrt(DailyRain)/1000;                           # [Mg/ha/d]
+NFix=NFixRatio*N_PlantUptake; # [Mg/ha/d]
+NFix_Cum=NFix_Cum+NFix;
+# ------ Fertiliser inputs -------------------------------------
+N_FertiliserApplication1=if(JulianDay eq FertDay1,lookupscalar(FertiliserLUT,2,LandCover)/1000,0);    # [Mg/ha]
+P_FertiliserApplication1=if(JulianDay eq FertDay1,lookupscalar(FertiliserLUT,3,LandCover)*(1-P_SorpCoeff)/1000,0);    # [Mg/ha]
+K_FertiliserApplication1=if(JulianDay eq FertDay1,lookupscalar(FertiliserLUT,4,LandCover)/1000,0);    # [Mg/ha]
+N_FertiliserApplication2=if(JulianDay eq FertDay2,lookupscalar(FertiliserLUT,6,LandCover)/1000,0);    # [Mg/ha]
+P_FertiliserApplication2=if(JulianDay eq FertDay2,lookupscalar(FertiliserLUT,7,LandCover)*(1-P_SorpCoeff)/1000,0);    # [Mg/ha]
+K_FertiliserApplication2=if(JulianDay eq FertDay2,lookupscalar(FertiliserLUT,8,LandCover)/1000,0);    # [Mg/ha]
+N_FertiliserApplication3=if(JulianDay eq FertDay3,lookupscalar(FertiliserLUT,10,LandCover)/1000,0);    # [Mg/ha]
+P_FertiliserApplication3=if(JulianDay eq FertDay3,lookupscalar(FertiliserLUT,11,LandCover)*(1-P_SorpCoeff)/1000,0);    # [Mg/ha]
+K_FertiliserApplication3=if(JulianDay eq FertDay3,lookupscalar(FertiliserLUT,12,LandCover)/1000,0);    # [Mg/ha]
+N_FertiliserApplication4=if(JulianDay eq FertDay4,lookupscalar(FertiliserLUT,14,LandCover)/1000,0);    # [Mg/ha]
+P_FertiliserApplication4=if(JulianDay eq FertDay4,lookupscalar(FertiliserLUT,15,LandCover)*(1-P_SorpCoeff)/1000,0);    # [Mg/ha]
+K_FertiliserApplication4=if(JulianDay eq FertDay4,lookupscalar(FertiliserLUT,16,LandCover)/1000,0);    # [Mg/ha]
+N_FertiliserApplication5=if(JulianDay eq FertDay5,lookupscalar(FertiliserLUT,18,LandCover)/1000,0);    # [Mg/ha]
+P_FertiliserApplication5=if(JulianDay eq FertDay5,lookupscalar(FertiliserLUT,19,LandCover)*(1-P_SorpCoeff)/1000,0);    # [Mg/ha]
+K_FertiliserApplication5=if(JulianDay eq FertDay5,lookupscalar(FertiliserLUT,20,LandCover)/1000,0);    # [Mg/ha]
+N_FertiliserApplication6=if(JulianDay eq FertDay6,lookupscalar(FertiliserLUT,22,LandCover)/1000,0);    # [Mg/ha]
+P_FertiliserApplication6=if(JulianDay eq FertDay6,lookupscalar(FertiliserLUT,23,LandCover)*(1-P_SorpCoeff)/1000,0);    # [Mg/ha]
+K_FertiliserApplication6=if(JulianDay eq FertDay6,lookupscalar(FertiliserLUT,24,LandCover)/1000,0);    # [Mg/ha]
+N_Fert_Cum=N_Fert_Cum+N_FertiliserApplication1+N_FertiliserApplication2+N_FertiliserApplication3+N_FertiliserApplication4+N_FertiliserApplication5+N_FertiliserApplication6;
+# ------ Manure inputs, metabolic and structural -----------------------------
+ManureApp1_DM=if(JulianDay eq ManDay1,lookupscalar(ManureLUT,2,LandCover)/1000,0); # [Mg/ha]
+ManureApp2_DM=if(JulianDay eq ManDay2,lookupscalar(ManureLUT,10,LandCover)/1000,0); # [Mg/ha]
+ManureApp3_DM=if(JulianDay eq ManDay3,lookupscalar(ManureLUT,18,LandCover)/1000,0); # [Mg/ha]
+ManureApp1_C=ManureApp1_DM*lookupscalar(ManureLUT,3,LandCover); # Mg/ha
+ManureApp2_C=ManureApp2_DM*lookupscalar(ManureLUT,11,LandCover); # Mg/ha
+ManureApp3_C=ManureApp3_DM*lookupscalar(ManureLUT,19,LandCover); # Mg/ha
+ManureApp1_N_Conc=lookupscalar(ManureLUT,4,LandCover); # []
+ManureApp2_N_Conc=lookupscalar(ManureLUT,12,LandCover); # []
+ManureApp3_N_Conc=lookupscalar(ManureLUT,20,LandCover); # []
+ManureApp1_N=ManureApp1_DM*ManureApp1_N_Conc; # [Mg/ha]
+ManureApp2_N=ManureApp2_DM*ManureApp2_N_Conc; # [Mg/ha]
+ManureApp3_N=ManureApp3_DM*ManureApp3_N_Conc; # [Mg/ha]
+ManureApp1_P=ManureApp1_DM*lookupscalar(ManureLUT,5,LandCover); # Mg/ha
+ManureApp2_P=ManureApp2_DM*lookupscalar(ManureLUT,13,LandCover); # Mg/ha
+ManureApp3_P=ManureApp3_DM*lookupscalar(ManureLUT,21,LandCover); # Mg/ha
+ManureApp1_K=ManureApp1_DM*lookupscalar(ManureLUT,6,LandCover); # Mg/ha
+ManureApp2_K=ManureApp2_DM*lookupscalar(ManureLUT,14,LandCover); # Mg/ha
+ManureApp3_K=ManureApp3_DM*lookupscalar(ManureLUT,22,LandCover); # Mg/ha
+ManureApp1_Lignin_Conc=lookupscalar(ManureLUT,7,LandCover); # []
+ManureApp2_Lignin_Conc=lookupscalar(ManureLUT,15,LandCover); # []
+ManureApp3_Lignin_Conc=lookupscalar(ManureLUT,23,LandCover); # []
+ManureApp1_PP=ManureApp1_DM*lookupscalar(ManureLUT,8,LandCover); # Mg/ha
+ManureApp2_PP=ManureApp2_DM*lookupscalar(ManureLUT,16,LandCover); # Mg/ha
+ManureApp3_PP=ManureApp3_DM*lookupscalar(ManureLUT,24,LandCover); # Mg/ha
+ManureApp1_MetabShare=if(ManureApp1_N_Conc eq 0,0,max(0,min(1,0.85-0.018*ManureApp1_Lignin_Conc/ManureApp1_N_Conc))); # []
+ManureApp1_Metab_C= ManureApp1_MetabShare*ManureApp1_C;
+ManureApp1_Struc_C=ManureApp1_C-ManureApp1_Metab_C; # [Mg/ha]
+ManureApp1_Struc_N=ManureApp1_Struc_C/CN_Struc; # [Mg/ha]
+ManureApp1_Metab_N=max(0.0001,ManureApp1_N-ManureApp1_Struc_N); # [Mg/ha]
+ManureApp1_Struc_P=ManureApp1_Struc_C/CP_Struc; # [Mg/ha]
+ManureApp1_Metab_P=ManureApp1_P-ManureApp1_Struc_P; # [Mg/ha]
+
+ManureApp2_MetabShare=if(ManureApp2_N_Conc eq 0,0,max(0,min(1,0.85-0.018*ManureApp2_Lignin_Conc/ManureApp2_N_Conc))); # []
+ManureApp2_Metab_C= ManureApp2_MetabShare*ManureApp2_C;
+ManureApp2_Struc_C=ManureApp2_C-ManureApp2_Metab_C; # [Mg/ha]
+ManureApp2_Struc_N=ManureApp2_Struc_C/CN_Struc; # [Mg/ha]
+ManureApp2_Metab_N=max(0.0001,ManureApp2_N-ManureApp2_Struc_N); # [Mg/ha]
+ManureApp2_Struc_P=ManureApp2_Struc_C/CP_Struc; # [Mg/ha]
+ManureApp2_Metab_P=ManureApp2_P-ManureApp2_Struc_P; # [Mg/ha]
+
+ManureApp3_MetabShare=if(ManureApp3_N_Conc eq 0,0,max(0,min(1,0.85-0.018*ManureApp3_Lignin_Conc/ManureApp3_N_Conc))); # []
+ManureApp3_Metab_C= ManureApp3_MetabShare*ManureApp3_C;
+ManureApp3_Struc_C=ManureApp3_C-ManureApp3_Metab_C; # [Mg/ha]
+ManureApp3_Struc_N=ManureApp3_Struc_C/CN_Struc; # [Mg/ha]
+ManureApp3_Metab_N=max(0.0001,ManureApp3_N-ManureApp3_Struc_N); # [Mg/ha]
+ManureApp3_Struc_P=ManureApp3_Struc_C/CP_Struc; # [Mg/ha]
+ManureApp3_Metab_P=ManureApp3_P-ManureApp3_Struc_P; # [Mg/ha]
+
+# ------------------------------------------------------------------------------
+# ------ Mineral and plant available nutrient stocks ---------------------------------------
+# ------------------------------------------------------------------------------
+N_Soil_Av_Top=if(TopSDepth eq 0,0,(TopSDepth-SoilLoss)/TopSDepth*(max(0,N_Soil_Av_Top+N_MinImm_Top+NFix+N_atmo+N_Ash+
+N_FertiliserApplication1+N_FertiliserApplication2+N_FertiliserApplication3+N_FertiliserApplication4+N_FertiliserApplication5+N_FertiliserApplication6
+-N_LeachTopSub+N_LeachLatIn-N_LeachLatOut-N2Air-N_PlantUptake_Top-Sed_N_av_PixTop+N_depos_runon))); # [Mg/ha]
+
+N_PlantAvTop=if(TopSDepth eq 0 or VegPer eq 0,0,N_Soil_Av_Top*min(TopSDepth,RootingDepth)/(TopSDepth));
+
+N_Soil_Av_Sub=max(0,N_Soil_Av_Sub+N_MinImm_Sub+N_LeachTopSub+N_LeachLatInSub-N_LeachVertOutSub-N_LeachLatOutSub-N_PlantUptake_Sub-Sed_N_av_PixSub); # [Mg/ha]
+
+N_PlantAvSub=if(VegPer eq 0,0,N_Soil_Av_Sub*max(0,(RootingDepth-TopSDepth)/(SubSDepth))); # [Mg/ha]
+
+N_Soil_Av=N_Soil_Av_Top+N_Soil_Av_Sub; # [Mg/ha]
+N_PlantAvStocks=N_PlantAvTop+N_PlantAvSub; # [Mg/ha]
+
+P_Soil_Av_Top=if(TopSDepth eq 0,0,(TopSDepth-SoilLoss)/TopSDepth*max(P_min_Top,P_Soil_Av_Top+P_MinImm_Top+P_Ash+
+P_FertiliserApplication1+P_FertiliserApplication2+P_FertiliserApplication3+P_FertiliserApplication4+P_FertiliserApplication5+P_FertiliserApplication6
+-P2Air-P_PlantUptake_Top-P_LeachTopSub+P_LeachLatIn-P_LeachLatOut-Sed_P_av_PixTop+P_depos_runon));
+
+P_Soil_Av_Sub=max(P_min_Sub,P_Soil_Av_Sub+P_MinImm_Sub-P_PlantUptake_Sub-P_LeachSubOut+P_LeachBaseIn-P_LeachBaseOut+P_Release_Parent-Sed_P_av_PixSub); # [Mg/ha]
+
+P_Soil_Av=P_Soil_Av_Top+P_Soil_Av_Sub; # [Mg/ha]
+# ------ P sorption and desorption ---------------
+P_Desorp_TopWat=if(TPVTop gt 0,min(1,1.03-exp(-4*TopWat/TPVTop)),0); # []
+P_Desorp_pH_Top=min(1,max(0,1-if(pH_Top lt 5.5,0.6+0.27*(pH_Top-4),if(pH_Top gt 6.5,1-0.4*(pH_Top-6.5),1)))); # []
+P_Desorption_Top=0.1*(if(P_Soil_Av_Top le P_min_Top,P_Desorp_pH_Top*P_Desorp_Scaling**P_Desorp_TopWat,P_Desorp_Scaling*P_Desorp_pH_Top*(1/P_Soil_Av_Top)**P_Desorp_TopWat)); # S14 [Mg/ha/timestep]
+report pdes=P_Desorption_Top;
+P_Sorption_Top=0.1*P_Sorp_Alox_Top*P_Soil_Av_Top**P_Sorp_Clay_Top; # [Mg/ha/timestep]
+# report psorpt=P_Sorption_Top;
+P_Desorp_SubWat=1.03-exp(-4*SubWat/TPVSub); # []
+
+P_Desorp_pH_Sub=if(pH_Sub lt 5.5,0.6+0.27*(pH_Sub-4),if(pH_Sub gt 6.5,1-0.4*(pH_Sub-6.5),1)); # []
+P_Desorption_Sub=0.1*(if(P_Soil_Av_Sub le P_min_Sub,P_Desorp_pH_Sub*P_Desorp_Scaling**P_Desorp_SubWat,P_Desorp_Scaling*P_Desorp_pH_Sub*(1/P_Soil_Av_Sub)**P_Desorp_SubWat)); # [Mg/ha/timestep]
+P_Sorption_Sub=0.1*P_Sorp_Alox_Sub*P_Soil_Av_Sub**P_Sorp_Clay_Sub; # [Mg/ha/timestep]
+
+# ------ P update -----------
+P_Soil_Av_Top=max(P_min_Top,P_Soil_Av_Top-P_Sorption_Top+P_Desorption_Top); # [Mg/ha]
+P_Soil_Stable_Top=P_Soil_Stable_Top+P_Sorption_Top-P_Desorption_Top; # [Mg/ha]
+P_Soil_Av_Sub=max(P_min_Sub,P_Soil_Av_Sub-P_Sorption_Sub+P_Desorption_Sub); # [Mg/ha]
+P_Soil_Stable_Sub=P_Soil_Stable_Sub+P_Sorption_Sub-P_Desorption_Sub; # [Mg/ha]
+P_PlantAvTop=if(TopSDepth eq 0 or VegPer eq 0,0,P_Soil_Av_Top*min(TopSDepth,RootingDepth)/(TopSDepth)); # [Mg/ha]
+P_PlantAvSub=if(VegPer eq 0,0,P_Soil_Av_Sub*max(0,(RootingDepth-TopSDepth)/(SubSDepth))); # [Mg/ha]
+P_PlantAvStocks=P_PlantAvTop+P_PlantAvSub; # [Mg/ha]
+# ----------------------------------------------------------------------------
+K_Soil_Av_Top=if(TopSDepth eq 0,0,(TopSDepth-SoilLoss)/TopSDepth*max(0,K_Soil_Av_Top+K_min_Top+K_Ash+
+K_FertiliserApplication1+K_FertiliserApplication2+K_FertiliserApplication3+K_FertiliserApplication4+K_FertiliserApplication5+K_FertiliserApplication6
+-K2Air-K_PlantUptake_Top-Sed_K_av_PixTop+K_depos_runon));
+K_PlantAvTop=if(TopSDepth eq 0 or VegPer eq 0,0,K_Soil_Av_Top*min(TopSDepth,RootingDepth)/(TopSDepth)); # [Mg/ha]
+
+K_Soil_Av_Sub=max(0,K_Soil_Av_Sub+K_min_Sub-K_PlantUptake_Sub+K_Release_Parent-Sed_K_av_PixSub); # [Mg/ha]
+K_PlantAvSub=if(VegPer eq 0,0,K_Soil_Av_Sub*max(0,(RootingDepth-TopSDepth)/(SubSDepth)));
+
+K_Soil_Av=K_Soil_Av_Top+K_Soil_Av_Sub;
+K_PlantAvStocks=K_PlantAvTop+K_PlantAvSub;
+# ------------------------------------------------------------------------------
+# ------ Development D ---------------------------------------------------------
+# ------------------------------------------------------------------------------
+# ------ Planting and slashing times ---------------------------------------------------------
+VegPer_Last=VegPer;
+# ------ Slashing
+CutTreeThisYear=if(Annual eq 0, if(JulianDay eq 1, if(LandCover ne PastLandCover,1,0),CutTreeThisYear),0);
+CutTree=if(CutTreeThisYear eq 1 and JulianDay eq SlashingDay,1,0);
+CutAnnual=if(Annual ne 0 and D ge 2,1,0);
+VegPer=if(CutAnnual eq 1 or CutTree eq 1,0,VegPer);                     # [] switch
+Tcum=if(VegPer eq 0,0,Tcum);
+Wrt=if(VegPer eq 0,0,Wrt);                              # [Mg/ha]
+Wlv=if(VegPer eq 0,0,Wlv);                              # [Mg/ha]
+Wst=if(VegPer eq 0,0,Wst);                              # [Mg/ha]
+Wso=if(VegPer eq 0,0,Wso);
+
+PlantAge = if(CutTree eq 1 or CutAnnual eq 1, 0, PlantAge);
+# ------ Planting
+PlantPlant=if(VegPer eq 0,if(JulianDay eq PlantingDay1 or JulianDay eq PlantingDay2,1,0),0);
+PlantAge=if(PlantPlant eq 1, scalar(1), PlantAge);
+PlantAge=if(VegPer eq 1,PlantAge+1,PlantAge);
+VegPer=if(PlantPlant eq 1,1,VegPer);                   # [] switch
+PastLandCover=LandCover;
+# ------ Temperature sums ------------------------------------------------------
+dTcum=if(T lt TDbase,0,T-TDbase);                      # [degreedays]
+dTcum=if (T gt TDmax1,TDmax1-TDbase,dTcum);            # [degreedays]
+dTcum=if(T gt TDmax2,0,dTcum);                         # [degreedays]
+Tcum=if(VegPer eq 0,0,Tcum+dTcum);                     # [degreedays]
+Tcum=if(Annual eq 0 and boolean(SetBack) eq 1,DD2Flower,Tcum);
+D=if(VegPer eq 0,0,if(Annual ne 0,if(Tcum le DD2Flower,Tcum/DD2Flower,1+(Tcum-DD2Flower)/(DD2Harvest-DD2Flower)),
+if(PlantAge lt Day1stFlower,min(1,Tcum/DD2Flower),if(Tcum lt DD2Flower,Tcum/DD2Flower,1+(Tcum-DD2Flower)/(DD2Harvest-DD2Flower)))));                                                                                        # perennials
+Yield=if(D ge 2,Wso,0);               # [Mg/ha]
+YieldCum=if(JulianDay eq 1,0,YieldCum+Yield);
+LastYield=Yield;
+SetBack=if(Annual eq 0 and D gt 2,1,0);
+D=if(Annual eq 0,if(SetBack eq 1,1,D),min(2,D));
+# ------------------------------------------------------------------------------
+# ------ Assimilation and Dry Matter Production --------------------------------
+# ------------------------------------------------------------------------------
+# ------ Meteorology -----------------------------------------------------------
+declin=0.409*sin(2*PI*JulianDay/365-1.39);          # [rad] solar declination
+omega=scalar(acos(-tan(lat)*tan(declin)));         # [rad] omega = sunset hour angle
+DayLength=(24/PI)*omega;  # [h]
+SolarConstant=1370*(1+0.033*cos(2*PI*JulianDay/365));   # [W m^-2]
+sinld=sin(lat)*sin(declin); # []
+cosld=cos(lat)*cos(declin); # []
+AOB=if(cosld eq 0,0,sinld/cosld); # []
+dsinbeta=3600*(DayLength*sinld+24*cosld*sqrt(1-AOB**2)/PI);  # [s]
+dsinbeta_corr=3600*(DayLength*(sinld+0.4*(sinld**2+cosld**2*0.5))+      # [s]
+12*cosld*(2+3*0.4*sinld)*sqrt(1-AOB**2)/PI);
+ExtraterrRad=SolarConstant*dsinbeta; # [J m^-2 d^-1] Daily extra-terrestrial radiation (Angot)
+AtmosTransmission=if(ExtraterrRad eq 0,0,GlobalRad*86400/ExtraterrRad);   # GlobalRad in []
+DiffFrac=if(AtmosTransmission gt 0.75,0.23,   # [] Fraction of diffuse irradiation in global radiation
+if(AtmosTransmission le 0.75 and AtmosTransmission gt 0.35,1.33-1.46*AtmosTransmission,
+if(AtmosTransmission le 0.35 and AtmosTransmission gt 0.07,1-2.3*(AtmosTransmission-0.07)**2,1)));  # []
+DiffPerpend=DiffFrac*AtmosTransmission*0.5*SolarConstant; # [W m^-2] WOFOST: DiffPP. Diffuse irradiation perpendicular to direction of light
+# ------ Gaussian integration over different day times (sun angles)
+Hour1=12+0.5*DayLength*0.1127017;
+Hour2=12+0.5*DayLength*0.5;
+Hour3=12+0.5*DayLength*0.8872983;
+
+sinbeta1=max(0,sinld+cosld*cos(2*PI*(Hour1+12)/24)); # [] sine of solar elevation during certain daytime
+sinbeta2=max(0,sinld+cosld*cos(2*PI*(Hour2+12)/24));
+sinbeta3=max(0,sinld+cosld*cos(2*PI*(Hour3+12)/24));
+PAR1=if(dsinbeta_corr eq 0,0,0.5*GlobalRad*86400*sinbeta1*(1+0.4*sinbeta1)/dsinbeta_corr);  # [W m^-2]
+PAR2=if(dsinbeta_corr eq 0,0,0.5*GlobalRad*86400*sinbeta2*(1+0.4*sinbeta2)/dsinbeta_corr);
+PAR3=if(dsinbeta_corr eq 0,0,0.5*GlobalRad*86400*sinbeta3*(1+0.4*sinbeta3)/dsinbeta_corr);
+# ------ Splitting into diffuse and direct for later canopy differentiation
+# ------ Diffuse sky light, with incidence under various angles
+PARdiffuse1=min(PAR1,sinbeta1*DiffPerpend);   # [W m^-2] Empirical function
+PARdiffuse2=min(PAR2,sinbeta2*DiffPerpend);
+PARdiffuse3=min(PAR3,sinbeta3*DiffPerpend);
+# ------ Direct sunlight, with an angle of incidence equal to the solar declination
+
+PARdirect1=PAR1-PARdiffuse1;                                 # [W m^-2]
+PARdirect2=PAR2-PARdiffuse2;
+PARdirect3=PAR3-PARdiffuse3;
+
+PARdiffuse=PARdiffuse1*0.2777778+PARdiffuse2*0.4444444+PARdiffuse3*0.2777778;  # [W m^-2]
+PARdirect=PARdirect1*0.2777778+PARdirect2*0.4444444+PARdirect3*0.2777778;     # [W m^-2]
+
+ReflHorLeaf=if(AlbedoPlant ge 1,0,(1-sqrt(1-AlbedoPlant))/(1+sqrt(1-AlbedoPlant)));  # [] Reflection of a horizontal leaf
+ReflSpherCan1=if(1.6*sinbeta1 eq -1,0,ReflHorLeaf*2/(1+1.6*sinbeta1));    # [] Reflection of a spherical canopy
+ReflSpherCan2=if(1.6*sinbeta1 eq -1,0,ReflHorLeaf*2/(1+1.6*sinbeta2));    # dsinbeta_corr instead of sinbeta - OK?
+ReflSpherCan3=if(1.6*sinbeta1 eq -1,0,ReflHorLeaf*2/(1+1.6*sinbeta3));
+
+ReflSpherCan=ReflSpherCan1*0.2777778+ReflSpherCan2*0.4444444+ReflSpherCan3*0.2777778;
+
+k_diff=0.72;                       # []
+k_dirblack=0.6;
+k_dirtotal=k_dirblack*sqrt(1-AlbedoPlant);                   # []
+
+# ------ Gaussian integration over canopy
+LAI1=LAItot*0.1127017;                       # []
+LAI2=LAItot*0.5;
+LAI3=LAItot*0.8872983;
+
+DiffPARAbsorbed1=(1-ReflSpherCan)*PARdiffuse*k_diff*exp(-k_diff*LAI1);    # [J m^-2 s^-1] = [W m^-2]
+DiffPARAbsorbed2=(1-ReflSpherCan)*PARdiffuse*k_diff*exp(-k_diff*LAI2);
+DiffPARAbsorbed3=(1-ReflSpherCan)*PARdiffuse*k_diff*exp(-k_diff*LAI3);
+
+DirOrigAbsPAR1=(1-ReflSpherCan)*PARdirect*k_dirtotal*exp(-k_dirtotal*LAI1);   # [J m^-2 s^-1] = [W m^-2]
+DirOrigAbsPAR2=(1-ReflSpherCan)*PARdirect*k_dirtotal*exp(-k_dirtotal*LAI2);
+DirOrigAbsPAR3=(1-ReflSpherCan)*PARdirect*k_dirtotal*exp(-k_dirtotal*LAI3);
+
+DirLightAbsPAR1=(1-AlbedoPlant)*PARdirect*k_dirblack*exp(-k_dirblack*LAI1);   # [W m^-2]
+DirLightAbsPAR2=(1-AlbedoPlant)*PARdirect*k_dirblack*exp(-k_dirblack*LAI2);
+DirLightAbsPAR3=(1-AlbedoPlant)*PARdirect*k_dirblack*exp(-k_dirblack*LAI3);
+
+TotShadedLeafAbsPAR1=DiffPARAbsorbed1+DirOrigAbsPAR1-DirLightAbsPAR1;          # [W m^-2]
+TotShadedLeafAbsPAR2=DiffPARAbsorbed2+DirOrigAbsPAR2-DirLightAbsPAR2;
+TotShadedLeafAbsPAR3=DiffPARAbsorbed3+DirOrigAbsPAR3-DirLightAbsPAR3;
+
+# ------ From here on everything is in [Mg/ha] ---------------------------------
+TempAdjFactor=if(T lt TDbase,0,if(T lt Toptlow, 1/(Toptlow-TDbase)*(T-TDbase),if(T le TDmax1, 1, (1-0.5/(TDmax2-TDmax1)*(T-TDmax1)))));
+
+AMD=0.001*TempAdjFactor*30/44*if(D le AMD_D1,AMD_P1,                             # [MgCH2O ha-1 h-1]
+if(D ge AMD_D2,AMD_P2,
+(AMD_P2-AMD_P1)/(AMD_D2-AMD_D1)*D+(AMD_P1-(AMD_P2-AMD_P1)/(AMD_D2-AMD_D1)*AMD_D1)));
+
+LUEshaded=0.0005; # [(Mg ha^-1 h^-1)/(W m^-2)]
+LUEsun=0.0004; # [(Mg ha^-1 h^-1)/(W m^-2)]
+
+AssimShaded1=AMD*(1-exp(-TotShadedLeafAbsPAR1*LUEshaded/max(2,AMD)));  # [MgCH2O ha-1 h-1]
+AssimShaded2=AMD*(1-exp(-TotShadedLeafAbsPAR2*LUEshaded/max(2,AMD)));
+AssimShaded3=AMD*(1-exp(-TotShadedLeafAbsPAR3*LUEshaded/max(2,AMD)));
+
+AbsorpSunLeaf1=if(sinbeta1 eq 0,0,(1-AlbedoPlant)*PARdirect/sinbeta1);  # [W m^-2]
+AbsorpSunLeaf2=if(sinbeta2 eq 0,0,(1-AlbedoPlant)*PARdirect/sinbeta2);
+AbsorpSunLeaf3=if(sinbeta3 eq 0,0,(1-AlbedoPlant)*PARdirect/sinbeta3);
+
+# ------ Integration of canopy top over different sun angles
+AssimSunLeaf1=if(AbsorpSunLeaf1 le 0 or LUEsun eq 0,AssimShaded1,          # [MgCH2O ha-1 h-1]
+AMD*(1-(AMD-AssimShaded1)*(1-exp(-AbsorpSunLeaf1*LUEsun/max(2,AMD)))/(LUEsun*AbsorpSunLeaf1)));
+AssimSunLeaf2=if(AbsorpSunLeaf2 le 0 or LUEsun eq 0,AssimShaded2,
+AMD*(1-(AMD-AssimShaded2)*(1-exp(-AbsorpSunLeaf2*LUEsun/max(2,AMD)))/(LUEsun*AbsorpSunLeaf2)));
+AssimSunLeaf3=if(AbsorpSunLeaf3 le 0 or LUEsun eq 0,AssimShaded3,
+AMD*(1-(AMD-AssimShaded3)*(1-exp(-AbsorpSunLeaf3*LUEsun/max(2,AMD)))/(LUEsun*AbsorpSunLeaf3)));
+FracSunLeaves1=exp(-k_dirblack*LAI1);     # []
+FracSunLeaves2=exp(-k_dirblack*LAI2);
+FracSunLeaves3=exp(-k_dirblack*LAI3);
+
+AssimLayer1=FracSunLeaves1*AssimSunLeaf1+(1-FracSunLeaves1)*AssimShaded1;    # [MgCH2O ha-1 h-1]
+AssimLayer2=FracSunLeaves2*AssimSunLeaf2+(1-FracSunLeaves2)*AssimShaded2;
+AssimLayer3=FracSunLeaves3*AssimSunLeaf3+(1-FracSunLeaves3)*AssimShaded3;
+CanopyGrossAssim=(AssimLayer1*0.2777778+AssimLayer2*0.4444444+AssimLayer3*0.2777778)*LAItot;  # [MgCH2O ha-1 h-1]
+DailyCanopyGrossAssim=if(D gt 0 and D le 2,CanopyGrossAssim*DayLength,0);   # [MgCH2O/ha/d]
+
+# ------ Water stress and respiration ------------------------------------------
+WaterStress=if(VegPer ne 1,1,if(WaterLimit gt 0,WaterLimit,if(TranspPot eq 0,1,max(0.01,min(1,TranspAct/TranspPot)))));  # [] 1 = no stress
+WatAdjAssim=if(T ge TDbase and T le TDmax2,WaterStress*DailyCanopyGrossAssim,0);
+# ------------------------------------------------------------------------------
+# ------ Maintenance respiration, net assimilation, conversion to biomass ------
+# ------------------------------------------------------------------------------
+RespTemp=Q10**((T-25)/10);    # []
+MaintRespirationShoot=min(WatAdjAssim,MaintRespCoeff*(1.25*Wlv+0.01*Wst+0.25*Wso)*RespTemp);  # [MgCH2O/day/ha]
+MaintRespirationRoot=min(WatAdjAssim,MaintRespCoeff*0.5*Wrt*RespTemp);  # [MgCH2O/day/ha]
+MaintRespiration=MaintRespirationShoot+MaintRespirationRoot;
+NetAssim=WatAdjAssim-MaintRespiration;          # [MgDM/d/ha]
+dWpot=if(VegPer ne 1,0,max(0,0.68*NetAssim));
+# ------------------------------------------------------------------------------
+# ------ Biomass partitioning and potential growth rates------------------------
+# ------------------------------------------------------------------------------
+RootRatio=if(D le PRT_D1,PRT_P1,if(D ge PRT_D2,PRT_P2,
+(PRT_P2-PRT_P1)/(PRT_D2-PRT_D1)*D+(PRT_P1-(PRT_P2-PRT_P1)/(PRT_D2-PRT_D1)*PRT_D1)));
+ShootRatio=1-RootRatio;
+LeafRatio=if(D le PLV_D1,PLV_P1,if(D ge PLV_D2,PLV_P2,
+(PLV_P2-PLV_P1)/(PLV_D2-PLV_D1)*D+(PLV_P1-(PLV_P2-PLV_P1)/(PLV_D2-PLV_D1)*PLV_D1)));
+HarvAllRatio=if(D le PSO_D1,PSO_P1,if(D ge PSO_D2,PSO_P2,
+(PSO_P2-PSO_P1)/(PSO_D2-PSO_D1)*D+(PSO_P1-(PSO_P2-PSO_P1)/(PSO_D2-PSO_D1)*PSO_D1)));
+StemRatio=1-LeafRatio-HarvAllRatio;
+dWrt=dWpot*RootRatio;                                         # [MgDM/d/ha]
+dWShoot=dWpot*(1-RootRatio);
+dWlv=dWShoot*LeafRatio;                                       # [MgDM/d/ha]
+dWst=dWShoot*StemRatio;                                       # [MgDM/d/ha]
+dWso=dWShoot*HarvAllRatio;                                    # [MgDM/d/ha]
+# ------ Assigning root growth to horizons for later BD updates ----------------
+dWrt_Top=if(RootingDepth eq 0 or TopSDepth eq 0,0,dWrt*(TopSDepth/RootingDepth)**0.25); # [MgDM/d/ha] an empiric depth exponent
+dWrt_Sub=max(0,min(dWrt,dWrt-dWrt_Top)); # [MgDM/d/ha]
+dRootVol_Top=dWrt_Top/0.35; # [m^3/d/ha]
+dRootVol_Sub=dWrt_Sub/0.35; # [m^3/d/ha]
+# ------------------------------------------------------------------------------
+# ------ Plant target concentrations at current development stage --------------
+# ------------------------------------------------------------------------------
+NTar_lv=if(D le NTar_lvD1,NTar_lvP1,if(D ge NTar_lvD2,NTar_lvP2,
+(NTar_lvP2-NTar_lvP1)/(NTar_lvD2-NTar_lvD1)*D+(NTar_lvP1-(NTar_lvP2-NTar_lvP1)/(NTar_lvD2-NTar_lvD1)*NTar_lvD1)));
+NTar_rt=if(D le NTar_rtD1,NTar_rtP1,if(D ge NTar_rtD2,NTar_rtP2,
+(NTar_rtP2-NTar_rtP1)/(NTar_rtD2-NTar_rtD1)*D+(NTar_rtP1-(NTar_rtP2-NTar_rtP1)/(NTar_rtD2-NTar_rtD1)*NTar_rtD1)));
+NTar_st=if(D le NTar_stD1,NTar_stP1,if(D ge NTar_stD2,NTar_stP2,
+(NTar_stP2-NTar_stP1)/(NTar_stD2-NTar_stD1)*D+(NTar_stP1-(NTar_stP2-NTar_stP1)/(NTar_stD2-NTar_stD1)*NTar_stD1)));
+NTar_so=if(D le NTar_soD1,NTar_soP1,if(D ge NTar_soD2,NTar_soP2,
+(NTar_soP2-NTar_soP1)/(NTar_soD2-NTar_soD1)*D+(NTar_soP1-(NTar_soP2-NTar_soP1)/(NTar_soD2-NTar_soD1)*NTar_soD1)));
+
+PTar_lv=if(D le PTar_lvD1,PTar_lvP1,if(D ge PTar_lvD2,PTar_lvP2,
+(PTar_lvP2-PTar_lvP1)/(PTar_lvD2-PTar_lvD1)*D+(PTar_lvP1-(PTar_lvP2-PTar_lvP1)/(PTar_lvD2-PTar_lvD1)*PTar_lvD1)));
+PTar_rt=if(D le PTar_rtD1,PTar_rtP1,if(D ge PTar_rtD2,PTar_rtP2,
+(PTar_rtP2-PTar_rtP1)/(PTar_rtD2-PTar_rtD1)*D+(PTar_rtP1-(PTar_rtP2-PTar_rtP1)/(PTar_rtD2-PTar_rtD1)*PTar_rtD1)));
+PTar_st=if(D le PTar_stD1,PTar_stP1,if(D ge PTar_stD2,PTar_stP2,
+(PTar_stP2-PTar_stP1)/(PTar_stD2-PTar_stD1)*D+(PTar_stP1-(PTar_stP2-PTar_stP1)/(PTar_stD2-PTar_stD1)*PTar_stD1)));
+PTar_so=if(D le PTar_soD1,PTar_soP1,if(D ge PTar_soD2,PTar_soP2,
+(PTar_soP2-PTar_soP1)/(PTar_soD2-PTar_soD1)*D+(PTar_soP1-(PTar_soP2-PTar_soP1)/(PTar_soD2-PTar_soD1)*PTar_soD1)));
+
+KTar_lv=if(D le KTar_lvD1,KTar_lvP1,if(D ge KTar_lvD2,KTar_lvP2,
+(KTar_lvP2-KTar_lvP1)/(KTar_lvD2-KTar_lvD1)*D+(KTar_lvP1-(KTar_lvP2-KTar_lvP1)/(KTar_lvD2-KTar_lvD1)*KTar_lvD1)));
+KTar_rt=if(D le KTar_rtD1,KTar_rtP1,if(D ge KTar_rtD2,KTar_rtP2,
+(KTar_rtP2-KTar_rtP1)/(KTar_rtD2-KTar_rtD1)*D+(KTar_rtP1-(KTar_rtP2-KTar_rtP1)/(KTar_rtD2-KTar_rtD1)*KTar_rtD1)));
+KTar_st=if(D le KTar_stD1,KTar_stP1,if(D ge KTar_stD2,KTar_stP2,
+(KTar_stP2-KTar_stP1)/(KTar_stD2-KTar_stD1)*D+(KTar_stP1-(KTar_stP2-KTar_stP1)/(KTar_stD2-KTar_stD1)*KTar_stD1)));
+KTar_so=if(D le KTar_soD1,KTar_soP1,if(D ge KTar_soD2,KTar_soP2,
+(KTar_soP2-KTar_soP1)/(KTar_soD2-KTar_soD1)*D+(KTar_soP1-(KTar_soP2-KTar_soP1)/(KTar_soD2-KTar_soD1)*KTar_soD1)));
+# ------------------------------------------------------------------------------
+# ------ Plant growth as constrained by nutrients ------------------------------
+# ------------------------------------------------------------------------------
+N_Demand=max(0,NTar_lv*dWlv+NTar_st*dWst+NTar_so*dWso+NTar_rt*dWrt);  # [Mg/ha/d]
+P_Demand=max(0,PTar_lv*dWlv+PTar_st*dWst+PTar_so*dWso+PTar_rt*dWrt);  # [Mg/ha/d]
+K_Demand=max(0,KTar_lv*dWlv+KTar_st*dWst+KTar_so*dWso+KTar_rt*dWrt);  # [Mg/ha/d]
+
+N_constraint=if(N_Limit gt 0,N_Limit,                  # [ ]; 1 = no stress
+if(PlantPlant ne 1 and N_Demand gt 0,max(0,min(1,N_PlantAvStocks/N_Demand)),1));
+P_constraint=if(P_Limit gt 0,P_Limit,                  # [ ]; 1 = no stress
+if(PlantPlant ne 1 and P_Demand gt 0,max(0,min(1,P_PlantAvStocks/P_Demand)),1));
+K_constraint=if(K_Limit gt 0,K_Limit,                  # [ ]; 1 = no stress
+if(PlantPlant ne 1 and K_Demand gt 0,max(0,min(1,K_PlantAvStocks/K_Demand)),1));
+NPK_MinConst=min(N_constraint,P_constraint,K_constraint);
+NPK_Const=max(0,min(1,NPK_MinConst));
+dWact=dWpot*if(NPK_Const ge 0.2,NPK_Const,0);
+dWrt=dWact*RootRatio;                                   # [MgDM/d/ha]
+dWlv=ShootRatio*dWact*LeafRatio;                                   # [MgDM/d/ha]
+dWst=ShootRatio*dWact*StemRatio;                                   # [MgDM/d/ha]
+dWso=ShootRatio*dWact*HarvAllRatio;                           # [MgDM/d/ha]
+# ------------------------------------------------------------------------------
+# ------ Rubber ----------------------------------------------------------------
+# ------------------------------------------------------------------------------
+TappingDay = if(Tapping_season_start le Tapping_season_end,
+if(JulianDay ge Tapping_season_start and JulianDay le Tapping_season_end,1,0),
+if(JulianDay le Tapping_season_end or JulianDay ge Tapping_season_start,1,0));	# determines, whether current time step is a tapping day
+Daily_latex_flow = min(Potential_Latex_flow*(1+0.1*Tapping_frequency), Wst*StemFractionFactor);	# [MgDM/d/ha]
+Latex_export = TappingDay*Daily_latex_flow;	# [MgDM/d/ha]
+dWst = if(Rubber_Switch eq 0, dWst, dWst - Latex_export);	# [MgDM/d/ha]	an update of daily gain in stem biomass
+# ------------------------------------------------------------------------------
+# ------ Death rates -----------------------------------------------------------
+# ------------------------------------------------------------------------------
+# ------ Root death due to age ------------------------------------------------------
+dWrtcoarse=dWrt*RootcoarseProp;
+dWrtfine=dWrt-dWrtcoarse;
+dWDrt=if(Wrt eq 0,0,if(PlantAge gt FineRootTurnoverTime,
+if(Annual ne 0,Wrtfine/FineRootTurnoverTime,1/FineRootTurnoverTime*Wrtfine*(1-exp(-3/Wrtfine))),0));          # [MgDM/d/ha]
+# dWDrt=if(Annual ne 0,if(D gt 0.5,0.008*Wrt,0),if(D gt 0.5,0.03*dWrt,0));          # [MgDM/d/ha]
+Wrtfine=if(VegPer eq 1,Wrtfine+dWrtfine-dWDrt,0);
+Wrtcoarse=if(VegPer eq 1,Wrtcoarse+dWrtcoarse,0);
+
+# ------ Stem death due to age ------------------------------------------------------
+# dWDst=if(D gt 1.5,if(Annual ne 0,0.005*Wst,0.0001*Wst),0);                       # [MgDM/d/ha]
+# dWDst neu
+# muss einen Parameter LifeSpan fuer Baeume enthalten
+dWDst=max(0,if(Annual ne 0,if(D gt 1.5,0.001*Wst,0),if(PlantAge gt Day1stFlower,0.001*dWst,0)));
+# ------ Leave death due to age, water stress and shading  -------------------------
+dWDAgelv=if(VegPer eq 1, if(PlantAge gt LeafTurnoverTime, Wlv/LeafTurnoverTime,0),0);
+# dWDlv=dWDAgelv+if(Annual ne 0,0.03*Wlv*(1-WaterStress)+if(LAItot ge LAIcrit,Wlv*0.03*(LAItot-LAIcrit)/LAIcrit,0), # annuals
+# 0.0001*Wlv*(1-WaterStress)+if(LAItot ge LAIcrit,Wlv*0.003*(LAItot-LAIcrit)/LAIcrit,0)); # [MgDM/d/ha]
+# Versuchsballon:
+dWDlv=if(Annual ne 0,dWDAgelv+0.01*Wlv*(1-WaterStress)+if(LAItot ge LAIcrit,Wlv*0.03*(LAItot-LAIcrit)/LAIcrit,0), # annuals
+min(1,PlantAge/Day1stFlower)*0.001*dWlv+0.0001*Wlv*(1-WaterStress)+if(LAItot ge LAIcrit,Wlv*0.003*(LAItot-LAIcrit)/LAIcrit,0)); # [MgDM/d/ha]
+
+#Previously: dWDlv=if(Annual ne 0,if(D gt 1.5,0.003*Wlv,0)                                        # annuals
+#+0.03*Wlv*(1-WaterStress)+if(LAItot ge MaxLAI,Wlv*0.003*(LAItot-MaxLAI)/MaxLAI,0),   # [MgDM/d/ha]
+#if(PlantAge gt Day1stFlower,0.0001*dWlv,0)                                                          # perennials
+#+0.0001*Wlv*(1-WaterStress)+if(LAItot ge MaxLAI,Wlv*0.003*(LAItot-MaxLAI)/MaxLAI,0)); # [MgDM/d/ha]
+
+dWDso=0;                                              # [MgDM/d/ha]
+
+# ------------------------------------------------------------------------------
+# ------ Net growth in MgDM/d/ha -----------------------------------------------
+# ------------------------------------------------------------------------------
+dWnrt=(dWrt-dWDrt);                                     # [MgDM/d/ha]
+dWnlv=(dWlv-dWDlv);                                     # [MgDM/d/ha]
+dWnst=(dWst-dWDst);                                     # [MgDM/d/ha]
+dWnso=(dWso-dWDso);                                     # [MgDM/d/ha]
+# ------------------------------------------------------------------------------
+# ------ Cumulative biomass in Mg/ha -------------------------------------------
+# ------------------------------------------------------------------------------
+Wrt=if(VegPer eq 1,max(0,Wrt+dWnrt),0);                              # [Mg/ha]
+Wlv=if(VegPer eq 1,max(0,Wlv+dWnlv),0);                              # [Mg/ha]
+Wst=if(VegPer eq 1,max(0,Wst+dWnst),0);                              # [Mg/ha]
+Wso=if(VegPer ne 1 or SetBack eq 1,0,max(0,Wso+dWnso));
+
+W=if(Annual ne 0,if(D le 2,Wrt+Wlv+Wst+Wso,0),
+if(D lt 2,Wrt+Wlv+Wst+Wso,Wrt+Wlv+Wst));     # [Mg/ha]
+WTot=maptotal(W)/10000*pixelsize; # [Mg on total area]
+# ------ Nutrient uptake in plants ---------------------------------------------
+N_PlantUptake=max(0,dWnlv*NTar_lv+dWnrt*NTar_rt+dWnst*NTar_st+dWnso*NTar_so);    # [Mg/ha]
+N_PlantUpCum=N_PlantUpCum+N_PlantUptake;
+N_PlantUpCumTot=maptotal(N_PlantUpCum)/10000*pixelsize; # [Mg]
+N_PlantUptake_Top=if(TopSDepth eq 0 or VegPer eq 0,0,N_PlantUptake*min(TopSDepth,RootingDepth)/RootingDepth);
+N_PlantUptake_Sub=if(VegPer eq 0,0,N_PlantUptake-N_PlantUptake_Top);
+
+P_PlantUptake=max(0,dWnlv*PTar_lv+dWnrt*PTar_rt+dWnst*PTar_st+dWnso*PTar_so);     # [Mg/ha]
+P_PlantUpCum=P_PlantUpCum+P_PlantUptake;
+P_PlantUpCumTot=maptotal(P_PlantUpCum)/10000*pixelsize; # [Mg]
+P_PlantUptake_Top=if(TopSDepth eq 0 or VegPer eq 0 or P_Soil_Av_Top le P_min_Top,0,P_PlantUptake*min(TopSDepth,RootingDepth)/RootingDepth);
+P_PlantUptake_Sub=if(VegPer eq 0 or P_Soil_Av_Sub le P_min_Sub,0,P_PlantUptake-P_PlantUptake_Top);
+
+K_PlantUptake=max(0,dWnlv*KTar_lv+dWnrt*KTar_rt+dWnst*KTar_st+dWnso*KTar_so);     # [Mg/ha]
+K_PlantUpCum=K_PlantUpCum+K_PlantUptake;
+K_PlantUpCumTot=maptotal(K_PlantUpCum)/10000*pixelsize; # [Mg]
+K_PlantUptake_Top=if(TopSDepth eq 0 or VegPer eq 0,0,K_PlantUptake*min(TopSDepth,RootingDepth)/RootingDepth);
+K_PlantUptake_Sub=if(VegPer eq 0,0,K_PlantUptake-K_PlantUptake_Top);
+#------------------------------------------------------------------------------
+# ------ Leaf area index increase ----------------------------------------------
+# ------------------------------------------------------------------------------
+SLA=0.1*if(D le SLA_D1,SLA_P1,if(D ge SLA_D2,SLA_P2,                    # [ha/Mg]
+(SLA_P2-SLA_P1)/(SLA_D2-SLA_D1)*D+(SLA_P1-(SLA_P2-SLA_P1)/(SLA_D2-SLA_D1)*SLA_D1)));
+
+LAItot=if(D gt 0 and D lt 2,max(LAIini,min(LAIcrit,LAItot+dWnlv*SLA)),0.00001);    # []
+# ------------------------------------------------------------------------------
+# ------ Root growth -----------------------------------------------------------
+# ------------------------------------------------------------------------------
+VRootstock=Wrt*(1/fineRWD)*(1/PlantDensity);                    # [m^3] # Volume of individual rootstock.
+RootingDepth=if(dWnrt gt 0 and PlantAvWat gt 0,min(MaxRootDept,SoilDepth,1.5*(VRootstock/PI)**(1/3)*100),RootingDepth);  # [cm]
+# ------------------------------------------------------------------------------
+# ------ Agronomic yield -------------------------------------------------------
+# ------------------------------------------------------------------------------
+
+Fodder=if(Annual ne 0 and D lt 2,0,Wst*FodderIndex_st+Wlv*FodderIndex_lv);    # [Mg/ha]
+
+# ------------------------------------------------------------------------------
+# ------ Fire ------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# ------ C burned
+Recollect_SurfMetabC=if(VegPer eq 0 and Collect eq 1 and JulianDay eq CollectDay,max(0,min(SurfLitterMetab_C,RatioCollected*(1-RatioStrucInCollected)*(SurfLitterMetab_C+SurfLitterStruc_C))),0);
+Recollect_SurfStrucC=if(VegPer eq 0 and Collect eq 1 and JulianDay eq CollectDay,max(0,min(SurfLitterStruc_C,RatioCollected*RatioStrucInCollected*(SurfLitterMetab_C+SurfLitterStruc_C))),0);
+Burn_SurfMetabC=if(VegPer eq 0 and Burn eq 1 and JulianDay eq BurnDay,max(0,min(SurfLitterMetab_C,(SurfLitterMetab_C+SurfLitterStruc_C-Recollect_SurfMetabC-Recollect_SurfStrucC)*BurnEfficacy)),0);
+Burn_SurfStrucC=if(VegPer eq 0 and Burn eq 1 and JulianDay eq BurnDay,max(0,min(SurfLitterMetab_C,(SurfLitterMetab_C+SurfLitterStruc_C-Recollect_SurfMetabC-Recollect_SurfStrucC)*BurnEfficacy-Burn_SurfMetabC)),0);
+C2Air=Burn_SurfMetabC+Burn_SurfStrucC;
+# ------ N balance
+Recollect_SurfMetabN=Recollect_SurfMetabC/CN_SurfLitterMetab;
+Recollect_SurfStrucN=Recollect_SurfStrucC/CN_Struc;
+Burn_SurfMetabN=Burn_SurfMetabC/CN_SurfLitterMetab;
+Burn_SurfStrucN=Burn_SurfStrucC/CN_Struc;
+N_Ash=(Burn_SurfMetabN+Burn_SurfStrucN)*N_Burn2Ash; # [Mg/ha]
+N_Ash_Cum=N_Ash_Cum+N_Ash;
+N2Air=(Burn_SurfMetabN+Burn_SurfStrucN)*(1-N_Burn2Ash); # [Mg/ha]
+N2Air_Cum=N2Air_Cum+N2Air;
+# P ------ balance
+Recollect_SurfMetabP=Recollect_SurfMetabC/CP_SurfLitterMetab;
+Recollect_SurfStrucP=Recollect_SurfStrucC/CP_Struc;
+Burn_SurfMetabP=Burn_SurfMetabC/CP_SurfLitterMetab;
+Burn_SurfStrucP=Burn_SurfStrucC/CP_Struc;
+P_Ash=(Burn_SurfMetabP+Burn_SurfStrucP)*P_Burn2Ash; # [Mg/ha]
+P2Air=(Burn_SurfMetabP+Burn_SurfStrucP)*(1-P_Burn2Ash); # [Mg/ha]
+P2Air_Cum=P2Air_Cum+P2Air;
+# K ------ balance
+Recollect_SurfStrucK=Recollect_SurfStrucC/0.42*KTar_st;
+Burn_SurfStrucK=Burn_SurfStrucC/0.42*KTar_st;
+K_Ash=Burn_SurfStrucK*K_Burn2Ash; # [Mg/ha]
+K2Air=Burn_SurfStrucK*(1-K_Burn2Ash); # [Mg/ha]
+K2Air_Cum=K2Air_Cum+K2Air;
+# ------------------------------------------------------------------------------
+# ------ Exports of harvested and fodder biomass C, N, P, K --------------------
+# ------------------------------------------------------------------------------
+C_in_Harvest=Yield*0.42;                                 # [Mg/ha]
+C_in_Fodder=Fodder*0.42;                                 # [Mg/ha]
+C_Exported=C_in_Harvest+C_in_Fodder+Recollect_SurfMetabC+Recollect_SurfStrucC;                     # [Mg/ha]
+
+N_in_Harvest=Yield*NTar_so;                         # [Mg/ha]
+N_in_Fodder=Wst*FodderIndex_st*NTar_st+Wlv*FodderIndex_lv*NTar_lv;     # [Mg/ha]
+N_Exported=N_in_Harvest+N_in_Fodder+Recollect_SurfMetabN+Recollect_SurfStrucN;                    # [Mg/ha]
+N_ExportedTot=maptotal(N_Exported)/10000*pixelsize; # [Mg]
+N_Exported_Cum=N_Exported_Cum+N_Exported;
+
+P_in_Harvest=Yield*PTar_so;                         # [Mg/ha]
+P_in_Fodder=Wst*FodderIndex_st*PTar_st+Wlv*FodderIndex_lv*PTar_lv;   # [Mg/ha]
+P_Exported=P_in_Harvest+P_in_Fodder+Recollect_SurfMetabP+Recollect_SurfStrucP;                    # [Mg/ha]
+P_ExportedTot=maptotal(P_Exported)/10000*pixelsize; # [Mg]
+P_Exported_Cum=P_Exported_Cum+P_Exported;
+
+K_in_Harvest=Yield*KTar_so;                         # [Mg/ha]
+K_in_Fodder=Wst*FodderIndex_st*KTar_st+Wlv*FodderIndex_lv*KTar_lv;     # [Mg/ha]
+K_Exported=K_in_Harvest+K_in_Fodder+Recollect_SurfStrucK;                    # [Mg/ha]
+K_ExportedTot=maptotal(K_Exported)/10000*pixelsize; # [Mg]
+K_Exported_Cum=K_Exported_Cum+K_Exported;
+# ------------------------------------------------------------------------------
+# ------ Decomposition ---------------------------------------------------------
+# ------------------------------------------------------------------------------
+# ------ Temperature and water regime curves for decomposition
+TempLimTop=if(TopSDepth eq 0,TempLimSub,1.026*exp(-0.5*((SoilTTop-31.5)/8.871)**2));  # []
+WatLimTop=if(TopSDepth eq 0 or FCTop eq 0,WatLimSub,if(exp(-6*TopWat/FCTop) eq -0.25,0,1/(1+4*exp(-6*TopWat/FCTop))));  # []
+# ------------------------------------------------------------------------------
+# ------ Surface litter inputs (flows), structural and metabolic ---------------
+LeafLitterIn_DM=max(0,dWDlv+if(Annual ne 0 and D ge 2,Wlv*(1-FodderIndex_lv),0)); # [Mg/ha]
+LeafLitterIn_C=LeafLitterIn_DM*0.42; # [Mg/ha]
+LeafLitterIn_N=LeafLitterIn_DM*NTar_lv; # [Mg/ha]#2
+LeafLitterMetab_Share=max(0,min(1,0.85-0.018*Leaf_Lignin/NTar_lv)); # [];
+LeafLitterMetabIn_C=LeafLitterIn_C*LeafLitterMetab_Share; # [Mg/ha]
+LeafLitterStrucIn_C=max(0,LeafLitterIn_C-LeafLitterMetabIn_C); # [Mg/ha]
+LeafLitterStrucIn_N=LeafLitterStrucIn_C/CN_Struc; # [Mg/ha]
+LeafLitterMetabIn_N=max(0,LeafLitterIn_N-LeafLitterStrucIn_N); # [Mg/ha]
+CN_LeafLitterMetab=if(LeafLitterMetabIn_N eq 0,80,LeafLitterMetabIn_C/LeafLitterMetabIn_N);
+LeafLitterIn_P=LeafLitterIn_DM*PTar_lv; # [Mg/ha]
+LeafLitterStrucIn_P=LeafLitterIn_C/CP_Struc;
+LeafLitterMetabIn_P=max(0,LeafLitterIn_P-LeafLitterStrucIn_P);
+LeafLitterMetabIn_K=LeafLitterIn_DM*KTar_lv; # [Mg/ha]; all K is metabolic
+
+
+StemLitterIn_DM=max(0,dWDst+if(Annual ne 0 and D ge 2,Wst*(1-FodderIndex_st),0)); # [Mg/ha]
+StemLitterIn_C=StemLitterIn_DM*0.42; # [Mg/ha]
+StemLitterIn_N=StemLitterIn_DM*NTar_st; # [Mg/ha]
+StemLitterMetab_Share=max(0,min(1,0.85-0.018*Stem_Lignin/NTar_st)); # []
+StemLitterMetabIn_C=StemLitterIn_C*StemLitterMetab_Share; # [Mg/ha]
+StemLitterStrucIn_C=max(0,StemLitterIn_C-StemLitterMetabIn_C); # [Mg/ha]
+StemLitterStrucIn_N=StemLitterStrucIn_C/CN_Struc; # [Mg/ha]
+StemLitterMetabIn_N=max(0,StemLitterIn_N-StemLitterStrucIn_N); # [Mg/ha]
+CN_StemLitterMetab=if(StemLitterMetabIn_N eq 0,80,StemLitterMetabIn_C/StemLitterMetabIn_N);  # [], 80 is an estimate
+StemLitterIn_P=StemLitterIn_DM*PTar_st; # [Mg/ha]
+StemLitterStrucIn_P=StemLitterStrucIn_C/CP_Struc; # [Mg/ha]
+StemLitterMetabIn_P=max(0,StemLitterIn_P-StemLitterStrucIn_P); # [Mg/ha]
+StemLitterMetabIn_K=StemLitterIn_DM*KTar_st; # [Mg/ha];
+
+AbovegroundLitterIn_C=StemLitterIn_C+LeafLitterIn_C; # [Mg/ha]
+# ------ Surface litter transformations (flows), metabolic ------------
+SurfLitterMetabResp_C=if(CN_SurfLitterMetab gt 1.75*CNtarget_Metab,0,
+SurfLitterMetab_C*k_SurfLitterMetab*TempLimTop*WatLimTop*RespFracGeneral); # [Mg/ha]
+SurfLitterMetab2Active_C=if(CN_SurfLitterMetab gt 1.75*CNtarget_Metab,0,
+SurfLitterMetab_C*k_SurfLitterMetab*TempLimTop*WatLimTop*(1-RespFracGeneral));   # [Mg/ha]
+SurfLitterMetab2Active_Nrel=(SurfLitterMetab2Active_C+SurfLitterMetabResp_C)/CN_SurfLitterMetab; # [Mg/ha]
+SurfLitterMetab2Active_Nreq=SurfLitterMetab2Active_C/CN_Active;  # [Mg/ha]
+N_MI_1=SurfLitterMetab2Active_Nrel-SurfLitterMetab2Active_Nreq; # [Mg/ha]
+SurfLitterMetab2Active_Prel=(SurfLitterMetab2Active_C+SurfLitterMetabResp_C)/CP_SurfLitterMetab; # [Mg/ha]
+SurfLitterMetab2Active_Preq=SurfLitterMetab2Active_C/CP_Active;  # [Mg/ha]
+P_MI_1=SurfLitterMetab2Active_Prel-SurfLitterMetab2Active_Preq; # [Mg/ha]
+K_M_1=SurfLitterMetab_K*K_relrate; # [Mg/ha]
+
+# ------ Surface litter balance (stocks), metabolic ------------
+SoilLitterMetab_C_Top=max(0,SoilLitterMetab_C_Top+if(Plough ne 0 and JulianDay eq PloughDay1 or JulianDay eq PloughDay2,SurfLitterMetab_C,0));
+SurfLitterMetab_C=if(Plough ne 0 and JulianDay eq PloughDay1 or JulianDay eq PloughDay2,0,
+max(0,ManureApp1_Metab_C+ManureApp2_Metab_C+ManureApp3_Metab_C+SurfLitterMetab_C+LeafLitterMetabIn_C+StemLitterMetabIn_C-
+SurfLitterMetabResp_C-SurfLitterMetab2Active_C
+-Recollect_SurfMetabC-Burn_SurfMetabC)); # [Mg/ha]
+SurfLitterMetab_CTot=maptotal(SurfLitterMetab_C)/10000*pixelsize; # [Mg]
+SoilLitterMetab_N_Top=max(0,SoilLitterMetab_N_Top+if(Plough ne 0 and JulianDay eq PloughDay1 or JulianDay eq PloughDay2,SurfLitterMetab_N,0));
+SurfLitterMetab_N=if(Plough ne 0 and JulianDay eq PloughDay1 or JulianDay eq PloughDay2,0,
+max(0,ManureApp1_Metab_N+ManureApp2_Metab_N+ManureApp3_Metab_N+SurfLitterMetab_N+LeafLitterMetabIn_N+StemLitterMetabIn_N-SurfLitterMetab2Active_Nrel)); # [Mg/ha]
+SoilLitterMetab_P_Top=max(0,SoilLitterMetab_P_Top+if(Plough ne 0 and JulianDay eq PloughDay1 or JulianDay eq PloughDay2,SurfLitterMetab_P,0));
+SurfLitterMetab_P=if(Plough ne 0 and JulianDay eq PloughDay1 or JulianDay eq PloughDay2,0,
+max(0,ManureApp1_Metab_P+ManureApp2_Metab_P+ManureApp3_Metab_P+SurfLitterMetab_P+LeafLitterMetabIn_P+StemLitterMetabIn_P-SurfLitterMetab2Active_Prel)); # [Mg/ha]
+SoilLitterMetab_K_Top=max(0,SoilLitterMetab_K_Top+if(Plough ne 0 and JulianDay eq PloughDay1 or JulianDay eq PloughDay2,SurfLitterMetab_K,0));
+SurfLitterMetab_K=if(Plough ne 0 and JulianDay eq PloughDay1 or JulianDay eq PloughDay2,0,
+max(0,ManureApp1_K+ManureApp2_K+ManureApp3_K+SurfLitterMetab_K+LeafLitterMetabIn_K+StemLitterMetabIn_K-K_M_1)); # [Mg/ha]
+
+# ------ Surface litter transformations, structural ----------------------------
+SurfLitterStrucResp2Active_C=SurfLitterStruc_C*k_SurfLitterStruc*TempLimTop*WatLimTop*RespFracSurfLitterStruc2Active;  # [Mg/ha]
+SurfLitterStruc2Active_C=SurfLitterStruc_C*k_SurfLitterStruc*TempLimTop*WatLimTop*(1-RespFracSurfLitterStruc2Active);  # [Mg/ha]
+SurfLitterStruc2Active_Nrel=(SurfLitterStruc2Active_C+SurfLitterStrucResp2Active_C)/CN_Struc;                               # [Mg/ha]
+SurfLitterStruc2Active_Nreq=SurfLitterStruc2Active_C/CN_Active;                                                             # [Mg/ha]
+N_MI_2=SurfLitterStruc2Active_Nrel-SurfLitterStruc2Active_Nreq;                                                      # [Mg/ha]
+SurfLitterStruc2Active_Prel=(SurfLitterStruc2Active_C+SurfLitterStrucResp2Active_C)/CP_Struc; # [Mg/ha]
+SurfLitterStruc2Active_Preq=SurfLitterStruc2Active_C/CP_Active; # [Mg/ha]
+P_MI_2=SurfLitterStruc2Active_Prel-SurfLitterStruc2Active_Preq;          # [Mg/ha]
+
+SurfLitterStrucResp2Slow_C=SurfLitterStruc_C*k_SurfLitterStruc*TempLimTop*WatLimTop*RespFracLitterStruc2Slow;   # [Mg/ha]
+SurfLitterStruc2Slow_C=SurfLitterStruc_C*k_SurfLitterStruc*TempLimTop*WatLimTop*(1-RespFracLitterStruc2Slow);   # [Mg/ha]
+SurfLitterStruc2Slow_Nrel=(SurfLitterStruc2Slow_C+SurfLitterStrucResp2Slow_C)/CN_Struc;                                         # [Mg/ha]
+SurfLitterStruc2Slow_Nreq=SurfLitterStruc2Slow_C/CN_Slow;                                                                       # [Mg/ha]
+N_MI_3=SurfLitterStruc2Slow_Nrel-SurfLitterStruc2Slow_Nreq;                                                              # [Mg/ha]
+SurfLitterStruc2Slow_Prel=(SurfLitterStruc2Slow_C+SurfLitterStrucResp2Slow_C)/CP_Struc;
+SurfLitterStruc2Slow_Preq=SurfLitterStruc2Slow_C/CP_Slow;
+P_MI_3=SurfLitterStruc2Slow_Prel-SurfLitterStruc2Slow_Preq;                      # [Mg/ha]
+
+# ------ Surface litter balance, structural ------------------------------------
+SoilLitterStruc_C_Top=max(0,SoilLitterStruc_C_Top+
+if(Plough ne 0 and JulianDay eq PloughDay1 or JulianDay eq PloughDay2,SurfLitterStruc_C,0));
+SurfLitterStruc_C=if(Plough ne 0 and JulianDay eq PloughDay1 or JulianDay eq PloughDay2,0,
+max(0,ManureApp1_Struc_C+ManureApp2_Struc_C+ManureApp3_Struc_C+SurfLitterStruc_C+LeafLitterStrucIn_C+StemLitterStrucIn_C
+-SurfLitterStruc2Active_C-SurfLitterStrucResp2Active_C-
+SurfLitterStruc2Slow_C-SurfLitterStrucResp2Slow_C
+-Recollect_SurfStrucC-Burn_SurfStrucC)); # [Mg/ha] Update
+SurfLitterStruc_CTot=maptotal(SurfLitterStruc_C)/10000*pixelsize; # [Mg]
+SoilLitterStruc_N_Top=max(0,SoilLitterStruc_N_Top+
+if(Plough ne 0 and JulianDay eq PloughDay1 or JulianDay eq PloughDay2,SurfLitterStruc_N,0));
+SurfLitterStruc_N=if(Plough ne 0 and JulianDay eq PloughDay1 or JulianDay eq PloughDay2,0,
+max(0,ManureApp1_Struc_N+ManureApp2_Struc_N+ManureApp3_Struc_N+SurfLitterStruc_N+LeafLitterStrucIn_N+StemLitterStrucIn_N-SurfLitterStruc2Active_Nrel-SurfLitterStruc2Slow_Nrel)); # [Mg/ha] Balance
+SoilLitterStruc_P_Top=max(0,SoilLitterStruc_P_Top+
+if(Plough ne 0 and JulianDay eq PloughDay1 or JulianDay eq PloughDay2,SurfLitterStruc_P,0));
+SurfLitterStruc_P=if(Plough ne 0 and JulianDay eq PloughDay1 or JulianDay eq PloughDay2,0,
+max(0,ManureApp1_Struc_P+ManureApp2_Struc_P+ManureApp3_Struc_P+SurfLitterStruc_P+LeafLitterStrucIn_P+StemLitterStrucIn_P-SurfLitterStruc2Active_Prel-SurfLitterStruc2Slow_Prel)); # [Mg/ha] Balance
+
+ResiduePotInput_C_top=SurfLitterStruc_C+SurfLitterMetab_C; #[Mg/ha]
+# ------------------------------------------------------------------------------
+# ------ Root litter inputs, structural and metabolic ---------------------
+RootLitterMetab_Share=max(0,min(1,0.85-0.018*Root_Lignin/NTar_rt)); # []
+RootLitterIn_DM_Top=if(RootingDepth eq 0,0,
+(dWDrt+if(Annual ne 0 and D ge 2,Wrt,0))*min(TopSDepth,RootingDepth)/RootingDepth); # [Mg/ha]
+RootLitterIn_C_Top=RootLitterIn_DM_Top*0.42; # [Mg/ha]
+RootLitterMetabIn_C_Top=RootLitterIn_C_Top*RootLitterMetab_Share;# [Mg/ha]
+RootLitterStrucIn_C_Top=RootLitterIn_C_Top-RootLitterMetabIn_C_Top; # [Mg/ha]
+RootLitterStrucIn_N_Top=RootLitterStrucIn_C_Top/CN_Struc; # [Mg/ha]
+RootLitterMetabIn_N_Top=RootLitterIn_DM_Top*NTar_rt-RootLitterStrucIn_N_Top; # [Mg/ha]
+RootLitterStrucIn_P_Top=RootLitterStrucIn_C_Top/CP_Struc; # [Mg/ha]
+RootLitterMetabIn_P_Top=max(0,RootLitterIn_DM_Top*PTar_rt-RootLitterStrucIn_P_Top); # [Mg/ha]
+RootLitterMetabIn_K_Top=RootLitterIn_DM_Top*KTar_rt; # [Mg/ha]
+
+TotalLitterIn_C_Top=RootLitterIn_C_Top+AbovegroundLitterIn_C;# [Mg/ha]
+# ------ Soil litter transformations, metabolic --------------------------------
+CN_SoilLitterMetab_Top=if(SoilLitterMetab_N_Top eq 0,25,max(10,SoilLitterMetab_C_Top/SoilLitterMetab_N_Top)); # []
+SoilLitterMetabResp_C_Top=if(CN_SoilLitterMetab_Top gt 1.75*CNtarget_Metab,0,
+SoilLitterMetab_C_Top*k_SoilLitterMetabTop*TempLimTop*WatLimTop*RespFracGeneral);     # [Mg/ha]
+SoilLitterMetab2Active_C_Top=if(CN_SoilLitterMetab_Top gt 1.75*CNtarget_Metab,0,
+SoilLitterMetab_C_Top*k_SoilLitterMetabTop*TempLimTop*WatLimTop*(1-RespFracGeneral));    # [Mg/ha]
+SoilLitterMetab2Active_Nrel_Top=if(CN_SoilLitterMetab_Top eq 0,0,(SoilLitterMetab2Active_C_Top+SoilLitterMetabResp_C_Top)/CN_SoilLitterMetab_Top);   # [Mg/ha]
+SoilLitterMetab2Active_Nreq_Top=SoilLitterMetab2Active_C_Top/CN_Active;    # [Mg/ha]
+N_MI_4_Top=SoilLitterMetab2Active_Nrel_Top-SoilLitterMetab2Active_Nreq_Top;    # [Mg/ha]
+SoilLitterMetab2Active_Prel_Top=if(CP_SoilLitterMetab_Top eq 0,0,
+(SoilLitterMetab2Active_C_Top+SoilLitterMetabResp_C_Top)/CP_SoilLitterMetab_Top); # [Mg/ha]
+SoilLitterMetab2Active_Preq_Top=SoilLitterMetab2Active_C_Top/CP_Active; # [Mg/ha]
+P_MI_4_Top=SoilLitterMetab2Active_Prel_Top-SoilLitterMetab2Active_Preq_Top; # [Mg/ha]
+K_M_4_Top=SoilLitterMetab_K_Top*K_relrate; # [Mg/ha]
+
+# ------ Soil litter balance, metabolic ----------------------------------------
+SoilLitterMetab_C_Top=max(0,SoilLitterMetab_C_Top+RootLitterMetabIn_C_Top
+-SoilLitterMetabResp_C_Top-SoilLitterMetab2Active_C_Top);   # [Mg/ha]
+SoilLitterMetab_C_TopTot=maptotal(SoilLitterMetab_C_Top)/10000*pixelsize; # [Mg]
+SoilLitterMetab_N_Top=max(0,SoilLitterMetab_N_Top+RootLitterMetabIn_N_Top
+-SoilLitterMetab2Active_Nrel_Top);  # [Mg/ha]
+CN_SurfLitterMetab=if(SurfLitterMetab_N eq 0,25,min(25,max(10,SurfLitterMetab_C/SurfLitterMetab_N)));  # []
+SoilLitterMetab_P_Top=max(0,SoilLitterMetab_P_Top+RootLitterMetabIn_P_Top-SoilLitterMetab2Active_Prel_Top);  # [Mg/ha]
+CP_SurfLitterMetab=if(SurfLitterMetab_P eq 0,500,min(500,max(90,SurfLitterMetab_C/SurfLitterMetab_P)));  # []
+SoilLitterMetab_K_Top=max(0,SoilLitterMetab_K_Top+RootLitterMetabIn_K_Top-K_M_4_Top);  # [Mg/ha]
+# ------------------------------------------------------------------------------
+# ------ Soil litter transformations, structural -------------------------------
+SoilLitterStruc2ActiveResp_C_Top=SoilLitterStruc_C_Top*k_SoilLitterStrucTop*TempLimTop*WatLimTop*RespFracGeneral;    # [Mg/ha]
+SoilLitterStruc2Active_C_Top=SoilLitterStruc_C_Top*k_SoilLitterStrucTop*TempLimTop*WatLimTop*(1-RespFracGeneral);    # [Mg/ha]
+SoilLitterStruc2Active_Nrel_Top=(SoilLitterStruc2Active_C_Top+SoilLitterStruc2ActiveResp_C_Top)/CN_Struc; # [Mg/ha]
+SoilLitterStruc2Active_Nreq_Top=SoilLitterStruc2Active_C_Top/CN_Active;   # [Mg/ha]
+N_MI_5_Top=SoilLitterStruc2Active_Nrel_Top-SoilLitterStruc2Active_Nreq_Top;    # [Mg/ha]
+SoilLitterStruc2Active_Prel_Top=(SoilLitterStruc2Active_C_Top+SoilLitterStruc2ActiveResp_C_Top)/CP_Struc;  # [Mg/ha]
+SoilLitterStruc2Active_Preq_Top=SoilLitterStruc2Active_C_Top/CP_Active;  # [Mg/ha]
+P_MI_5_Top=SoilLitterStruc2Active_Prel_Top-SoilLitterStruc2Active_Preq_Top;    # [Mg/ha]
+
+SoilLitterStruc2SlowResp_C_Top=SoilLitterStruc_C_Top*k_SoilLitterStrucTop*TempLimTop*WatLimTop*RespFracLitterStruc2Slow; # [Mg/ha]
+SoilLitterStruc2Slow_C_Top=SoilLitterStruc_C_Top*k_SoilLitterStrucTop*TempLimTop*WatLimTop*(1-RespFracLitterStruc2Slow); # [Mg/ha]
+SoilLitterStruc2Slow_Nrel_Top=(SoilLitterStruc2Slow_C_Top+SoilLitterStruc2SlowResp_C_Top)/CN_Struc;  # [Mg/ha]
+SoilLitterStruc2Slow_Nreq_Top=SoilLitterStruc2Slow_C_Top/CN_Slow; # [Mg/ha]
+N_MI_6_Top=SoilLitterStruc2Slow_Nrel_Top-SoilLitterStruc2Slow_Nreq_Top; # [Mg/ha]
+SoilLitterStruc2Slow_Prel_Top=(SoilLitterStruc2Slow_C_Top+SoilLitterStruc2SlowResp_C_Top)/CP_Struc;
+SoilLitterStruc2Slow_Preq_Top=SoilLitterStruc2Slow_C_Top/CP_Slow;
+P_MI_6_Top=SoilLitterStruc2Slow_Prel_Top-SoilLitterStruc2Slow_Preq_Top;            # [Mg/ha]
+
+# ------ Soil litter balance, structural ---------------------------------------
+SoilLitterStruc_C_Top=max(0,SoilLitterStruc_C_Top+RootLitterStrucIn_C_Top
+-SoilLitterStruc2Active_C_Top-SoilLitterStruc2ActiveResp_C_Top-SoilLitterStruc2Slow_C_Top-SoilLitterStruc2SlowResp_C_Top);     # [Mg/ha]
+SoilLitterStruc_C_TopTot=maptotal(SoilLitterStruc_C_Top)/10000*pixelsize; # [Mg]
+SoilLitterStruc_N_Top=max(0,SoilLitterStruc_N_Top+RootLitterStrucIn_N_Top
+-SoilLitterStruc2Active_Nrel_Top-SoilLitterStruc2Slow_Nrel_Top);   # [Mg/ha]
+SoilLitterStruc_P_Top=max(0,SoilLitterStruc_P_Top+RootLitterStrucIn_P_Top
+-SoilLitterStruc2Active_Prel_Top-SoilLitterStruc2Slow_Prel_Top);   # [Mg/ha]
+
+# ------------------------------------------------------------------------------
+# ------ SOM transformations ---------------------------------------------------
+ActiveResp_C_Top=Active_C_Top*k_ActiveTop*WatLimTop*TempLimTop*(0.85-0.68*(1-SandTop)); # [Mg/ha]
+Active2Slow_C_Top=Active_C_Top*k_ActiveTop*WatLimTop*TempLimTop*(1-(0.85-0.68*(1-SandTop))-0.004); # [Mg/ha]
+Active2Passive_C_Top=Active_C_Top*k_ActiveTop*WatLimTop*TempLimTop*0.004;                # [Mg/ha]
+Active_Nrel_Top=(Active2Slow_C_Top+Active2Passive_C_Top+ActiveResp_C_Top)/CN_Active;
+Active2Slow_Nreq_Top=Active2Slow_C_Top/CN_Slow;                 # [Mg/ha]
+Active2Passive_Nreq_Top=Active2Passive_C_Top/CN_Passive;        # [Mg/ha]
+N_MI_Active_Top=Active_Nrel_Top-Active2Slow_Nreq_Top-Active2Passive_Nreq_Top; # [Mg/ha]
+Active_Prel_Top=(Active2Slow_C_Top+Active2Passive_C_Top+ActiveResp_C_Top)/CP_Active; # [Mg/ha]
+Active2Slow_Preq_Top=Active2Slow_C_Top/CP_Slow; # [Mg/ha]
+Active2Passive_Preq_Top=Active2Passive_C_Top/CP_Passive; # [Mg/ha]
+P_MI_Active_Top=Active_Prel_Top-Active2Slow_Preq_Top-Active2Passive_Preq_Top; # [Mg/ha]
+
+SlowResp_C_Top=Slow_C_Top*k_SlowTop*WatLimTop*TempLimTop*RespFracGeneral;  # [Mg/ha]
+Slow2Active_C_Top=Slow_C_Top*k_SlowTop*WatLimTop*TempLimTop*0.42;          # [Mg/ha]
+Slow2Passive_C_Top=Slow_C_Top*k_SlowTop*WatLimTop*TempLimTop*0.03;         # [Mg/ha]
+Slow_Nrel_Top=(Slow2Active_C_Top+Slow2Passive_C_Top+SlowResp_C_Top)/CN_Slow; # [Mg/ha]
+Slow2Active_Nreq_Top=Slow2Active_C_Top/CN_Active;                    # [Mg/ha]
+Slow2Passive_Nreq_Top=Slow2Passive_C_Top/CN_Passive;                 # [Mg/ha]
+N_MI_Slow_Top=Slow_Nrel_Top-Slow2Active_Nreq_Top-Slow2Passive_Nreq_Top;  # [Mg/ha]
+Slow_Prel_Top=(Slow2Active_C_Top+Slow2Passive_C_Top+SlowResp_C_Top)/CP_Slow; # [Mg/ha]
+Slow2Active_Preq_Top=Slow2Active_C_Top/CP_Active; # [Mg/ha]
+Slow2Passive_Preq_Top=Slow2Passive_C_Top/CP_Passive; # [Mg/ha]
+P_MI_Slow_Top=Slow_Prel_Top-Slow2Active_Preq_Top-Slow2Passive_Preq_Top; # [Mg/ha]
+
+PassiveResp_C_Top=Passive_C_Top*k_PassiveTop*WatLimTop*TempLimTop*RespFracGeneral;    # [Mg/ha]
+Passive2Active_C_Top=Passive_C_Top*k_PassiveTop*WatLimTop*TempLimTop*(1-RespFracGeneral); # [Mg/ha]
+Passive2Active_Nrel_Top=(Passive2Active_C_Top+PassiveResp_C_Top)/CN_Passive;    # [Mg/ha]
+Passive2Active_Nreq_Top=Passive2Active_C_Top/CN_Active;                         # [Mg/ha]
+N_MI_Passive_Top=Passive2Active_Nrel_Top-Passive2Active_Nreq_Top;               # [Mg/ha]
+Passive2Active_Prel_Top=(Passive2Active_C_Top+PassiveResp_C_Top)/CP_Passive; # [Mg/ha]
+Passive2Active_Preq_Top=Passive2Active_C_Top/CP_Active; # [Mg/ha]
+P_MI_Passive_Top=Passive2Active_Prel_Top-Passive2Active_Preq_Top;  # [Mg/ha]
+
+# ------ SOM balances topsoil --------------------------------------------------
+Active_C_Top=max(0,Active_C_Top+SurfLitterMetab2Active_C+SurfLitterStruc2Active_C+SoilLitterMetab2Active_C_Top
++SoilLitterStruc2Active_C_Top+Slow2Active_C_Top+Passive2Active_C_Top
+-Active2Slow_C_Top-Active2Passive_C_Top-ActiveResp_C_Top-Active_C_Erod_PixTop+Act_C_Dep);  # [Mg/ha]
+Active_C_TopTot=maptotal(Active_C_Top)/10000*pixelsize;  # [Mg]
+Active_N_Top=max(0,Active_N_Top+SurfLitterMetab2Active_Nreq+SurfLitterStruc2Active_Nreq+SoilLitterMetab2Active_Nreq_Top+
+SoilLitterStruc2Active_Nreq_Top+Slow2Active_Nreq_Top+Passive2Active_Nreq_Top-Active_Nrel_Top); # [Mg/ha]
+Active_P_Top=max(0,Active_P_Top+SurfLitterMetab2Active_Preq+SurfLitterStruc2Active_Preq+SoilLitterMetab2Active_Preq_Top+
+SoilLitterStruc2Active_Preq_Top+Slow2Active_Preq_Top+Passive2Active_Preq_Top-Active_Prel_Top); # [Mg/ha]
+
+Slow_C_Top=max(0,Slow_C_Top+SurfLitterStruc2Slow_C+SoilLitterStruc2Slow_C_Top+Active2Slow_C_Top-Slow2Active_C_Top-Slow2Passive_C_Top-SlowResp_C_Top-Slow_C_Erod_PixTop+Slow_C_Dep); # [Mg/ha]
+Slow_C_TopTot=maptotal(Slow_C_Top)/10000*pixelsize; # [Mg]
+Slow_N_Top=max(0,Slow_N_Top+SurfLitterStruc2Slow_Nreq+SoilLitterStruc2Slow_Nreq_Top+Active2Slow_Nreq_Top-Slow_Nrel_Top); # [Mg/ha]
+Slow_P_Top=max(0,Slow_P_Top+SurfLitterStruc2Slow_Preq+SoilLitterStruc2Slow_Preq_Top+Active2Slow_Preq_Top-Slow_Prel_Top); # [Mg/ha]
+
+Passive_C_Top=max(0,Passive_C_Top+Active2Passive_C_Top+Slow2Passive_C_Top-Passive2Active_C_Top-PassiveResp_C_Top-Passive_C_Erod_PixTop+Pass_C_Dep);  # [Mg/ha]
+Passive_N_Top=max(0,Passive_N_Top+Active2Passive_Nreq_Top+Slow2Passive_Nreq_Top-Passive2Active_Nrel_Top); # [Mg/ha]
+Passive_P_Top=max(0,Passive_P_Top+Active2Passive_Preq_Top+Slow2Passive_Preq_Top-Passive2Active_Prel_Top); # [Mg/ha]
+
+C_Total_Top=SurfLitterMetab_C+SurfLitterStruc_C+SoilLitterMetab_C_Top+SoilLitterStruc_C_Top+Active_C_Top+Slow_C_Top+Passive_C_Top-C_Eroded;
+CO2_C_Total_Top=(SurfLitterMetabResp_C+SurfLitterStrucResp2Active_C+SurfLitterStrucResp2Slow_C+SoilLitterMetabResp_C_Top+
+SoilLitterStruc2ActiveResp_C_Top+SoilLitterStruc2SlowResp_C_Top+ActiveResp_C_Top+SlowResp_C_Top+PassiveResp_C_Top+
+Burn_SurfMetabC+Burn_SurfStrucC);  # [Mg/ha]
+
+# ------ N mineralisation / immobilisation, total ------------------------------
+N_MinImm_Top=N_MI_1+N_MI_2+N_MI_3+N_MI_4_Top+N_MI_5_Top+N_MI_6_Top+N_MI_Active_Top+N_MI_Slow_Top+N_MI_Passive_Top; # [Mg/ha]
+N_MinImm_Top_Cum=N_MinImm_Top_Cum+N_MinImm_Top;
+# ------ P mineralisation / immobilisation, total ------------------------------
+P_MinImm_Top=P_MI_1+P_MI_2+P_MI_3+P_MI_4_Top+P_MI_5_Top+P_MI_6_Top+P_MI_Active_Top+P_MI_Slow_Top+P_MI_Passive_Top; # [Mg/ha]
+
+# P_MinImm_Top=if(P_MinImm_Top gt 0,P_MinImm_Top*(1-P_SorpCoeff),P_MinImm_Top);
+
+# ------ K mineralisation, total ------------------------------
+K_min_Top=K_M_1+K_M_4_Top; # [Mg/ha]
+# report kmint=K_Min_Top;
+
+# --------------------------------------------------------------------------------------------------
+# ------ Subsoil -----------------------------------------------------------------------------------
+# --------------------------------------------------------------------------------------------------
+TempLimSub=1.026*exp(-0.5*((SoilTSub-31.5)/8.871)**2);  # []
+WatLimSub=if(FCSub eq 0 or exp(-6*SubWat/FCSub) eq -0.25,0,1/(1+4*exp(-6*SubWat/FCSub))); # []
+# ------------------------------------------------------------------------------
+# ------ Root litter inputs, structural and metabolic ---------------------
+RootLitterIn_DM_Sub=if(RootingDepth eq 0,0,
+(dWDrt+if(Annual ne 0 and D ge 2,Wrt,0))*max(0,RootingDepth-TopSDepth)/RootingDepth); # [Mg/ha]
+RootLitterIn_C_Sub=RootLitterIn_DM_Sub*0.42; # [Mg/ha]
+RootLitterMetabIn_C_Sub=RootLitterIn_C_Sub*RootLitterMetab_Share;# [Mg/ha]
+RootLitterStrucIn_C_Sub=RootLitterIn_C_Sub-RootLitterMetabIn_C_Sub; # [Mg/ha]
+
+RootLitterStrucIn_N_Sub=RootLitterStrucIn_C_Sub/CN_Struc; # [Mg/ha]
+RootLitterMetabIn_N_Sub=max(0,RootLitterIn_DM_Sub*NTar_rt-RootLitterStrucIn_N_Sub); # [Mg/ha]
+RootLitterStrucIn_P_Sub=RootLitterStrucIn_C_Sub/CP_Struc; # [Mg/ha]
+RootLitterMetabIn_P_Sub=max(0,RootLitterIn_DM_Sub*PTar_rt-RootLitterStrucIn_P_Sub); # [Mg/ha]
+RootLitterMetabIn_K_Sub=RootLitterIn_DM_Sub*KTar_rt; # [Mg/ha]
+
+# ------ Soil litter flows, metabolic --------------------------------
+CN_SoilLitterMetab_Sub=if(SoilLitterMetab_N_Sub eq 0,25,max(10,SoilLitterMetab_C_Sub/SoilLitterMetab_N_Sub));  # []
+SoilLitterMetabResp_C_Sub=if(CN_SoilLitterMetab_Sub gt 1.75*CNtarget_Metab,0,
+SoilLitterMetab_C_Sub*k_SoilLitterMetabSub*TempLimSub*WatLimSub*RespFracGeneral);     # [Mg/ha]
+SoilLitterMetab2Active_C_Sub=if(CN_SoilLitterMetab_Sub gt 1.75*CNtarget_Metab,0,
+SoilLitterMetab_C_Sub*k_SoilLitterMetabSub*TempLimSub*WatLimSub*(1-RespFracGeneral));    # [Mg/ha]
+SoilLitterMetab2Active_Nrel_Sub=if(CN_SoilLitterMetab_Sub eq 0,0,(SoilLitterMetab2Active_C_Sub+SoilLitterMetabResp_C_Sub)/CN_SoilLitterMetab_Sub);   # [Mg/ha]
+SoilLitterMetab2Active_Nreq_Sub=SoilLitterMetab2Active_C_Sub/CN_Active;    # [Mg/ha]
+N_MI_4_Sub=SoilLitterMetab2Active_Nrel_Sub-SoilLitterMetab2Active_Nreq_Sub;    # [Mg/ha]
+SoilLitterMetab2Active_Prel_Sub=if(CP_SoilLitterMetab_Sub eq 0,0,
+(SoilLitterMetab2Active_C_Sub+SoilLitterMetabResp_C_Sub)/CP_SoilLitterMetab_Sub);
+SoilLitterMetab2Active_Preq_Sub=SoilLitterMetab2Active_C_Sub/CP_Active;
+P_MI_4_Sub=SoilLitterMetab2Active_Prel_Sub-SoilLitterMetab2Active_Preq_Sub; # [Mg/ha]
+K_M_4_Sub=SoilLitterMetab_K_Sub*K_relrate;
+
+# ------ Soil litter stocks, metabolic ----------------------------------------
+SoilLitterMetab_C_Sub=max(0,SoilLitterMetab_C_Sub+RootLitterMetabIn_C_Sub-SoilLitterMetabResp_C_Sub-SoilLitterMetab2Active_C_Sub);   # [Mg/ha]
+SoilLitterMetab_C_SubTot=maptotal(SoilLitterMetab_C_Sub)/10000*pixelsize; # [Mg]
+SoilLitterMetab_N_Sub=max(0,SoilLitterMetab_N_Sub+RootLitterMetabIn_N_Sub-SoilLitterMetab2Active_Nrel_Sub);  # [Mg/ha]
+SoilLitterMetab_P_Sub=max(0,SoilLitterMetab_P_Sub+RootLitterMetabIn_P_Sub-SoilLitterMetab2Active_Prel_Sub);  # [Mg/ha]
+SoilLitterMetab_K_Sub=max(0,SoilLitterMetab_K_Sub+RootLitterMetabIn_K_Sub-K_M_4_Sub);  # [Mg/ha]
+
+# ------------------------------------------------------------------------------
+# ------ Soil litter flows, structural -------------------------------
+SoilLitterStruc2ActiveResp_C_Sub=SoilLitterStruc_C_Sub*k_SoilLitterStrucSub*TempLimSub*WatLimSub*RespFracGeneral;    # [Mg/ha]
+SoilLitterStruc2Active_C_Sub=SoilLitterStruc_C_Sub*k_SoilLitterStrucSub*TempLimSub*WatLimSub*(1-RespFracGeneral);    # [Mg/ha]
+SoilLitterStruc2Active_Nrel_Sub=(SoilLitterStruc2Active_C_Sub+SoilLitterStruc2ActiveResp_C_Sub)/CN_Struc;                             # [Mg/ha]
+SoilLitterStruc2Active_Nreq_Sub=SoilLitterStruc2Active_C_Sub/CN_Active;                                                               # [Mg/ha]
+N_MI_5_Sub=SoilLitterStruc2Active_Nrel_Sub-SoilLitterStruc2Active_Nreq_Sub;                                                    # [Mg/ha]
+SoilLitterStruc2Active_Prel_Sub=(SoilLitterStruc2Active_C_Sub+SoilLitterStruc2ActiveResp_C_Sub)/CP_Struc;
+SoilLitterStruc2Active_Preq_Sub=SoilLitterStruc2Active_C_Sub/CP_Active;
+P_MI_5_Sub=SoilLitterStruc2Active_Prel_Sub-SoilLitterStruc2Active_Preq_Sub;    # [Mg/ha]
+
+SoilLitterStruc2SlowResp_C_Sub=SoilLitterStruc_C_Sub*k_SoilLitterStrucSub*TempLimSub*WatLimSub*RespFracLitterStruc2Slow; # [Mg/ha]
+SoilLitterStruc2Slow_C_Sub=SoilLitterStruc_C_Sub*k_SoilLitterStrucSub*TempLimSub*WatLimSub*(1-RespFracLitterStruc2Slow); # [Mg/ha]
+SoilLitterStruc2Slow_Nrel_Sub=(SoilLitterStruc2Slow_C_Sub+SoilLitterStruc2SlowResp_C_Sub)/CN_Struc; # [Mg/ha]
+SoilLitterStruc2Slow_Nreq_Sub=SoilLitterStruc2Slow_C_Sub/CN_Slow; # [Mg/ha]
+N_MI_6_Sub=SoilLitterStruc2Slow_Nrel_Sub-SoilLitterStruc2Slow_Nreq_Sub;  # [Mg/ha]
+SoilLitterStruc2Slow_Prel_Sub=(SoilLitterStruc2Slow_C_Sub+SoilLitterStruc2SlowResp_C_Sub)/CP_Struc; # [Mg/ha]
+SoilLitterStruc2Slow_Preq_Sub=SoilLitterStruc2Slow_C_Sub/CP_Slow; # [Mg/ha]
+P_MI_6_Sub=SoilLitterStruc2Slow_Prel_Sub-SoilLitterStruc2Slow_Preq_Sub;  # [Mg/ha]
+
+# ------ Soil litter stocks, structural ---------------------------------------
+SoilLitterStruc_C_Sub=max(0,SoilLitterStruc_C_Sub+RootLitterStrucIn_C_Sub-SoilLitterStruc2Active_C_Sub-SoilLitterStruc2ActiveResp_C_Sub-SoilLitterStruc2Slow_C_Sub-SoilLitterStruc2SlowResp_C_Sub);     # [Mg/ha]
+SoilLitterStruc_C_SubTot=maptotal(SoilLitterStruc_C_Sub)/10000*pixelsize; # [Mg]
+SoilLitterStruc_N_Sub=max(0,SoilLitterStruc_N_Sub+RootLitterStrucIn_N_Sub-SoilLitterStruc2Active_Nrel_Sub-SoilLitterStruc2Slow_Nrel_Sub);   # [Mg/ha]
+SoilLitterStruc_P_Sub=max(0,SoilLitterStruc_P_Sub+RootLitterStrucIn_P_Sub-SoilLitterStruc2Active_Nrel_Sub-SoilLitterStruc2Slow_Nrel_Sub);   # [Mg/ha]
+
+# ------------------------------------------------------------------------------
+# ------ SOM flows ---------------------------------------------------
+ActiveResp_C_Sub=Active_C_Sub*k_ActiveSub*WatLimSub*TempLimSub*(0.85-0.68*(1-SandSub)); # [Mg/ha]
+Active2Slow_C_Sub=Active_C_Sub*k_ActiveSub*WatLimSub*TempLimSub*(1-(0.85-0.68*(1-SandSub))-0.004); # [Mg/ha]
+Active2Passive_C_Sub=Active_C_Sub*k_ActiveSub*WatLimSub*TempLimSub*0.004;                # [Mg/ha]
+Active_Nrel_Sub=(Active2Slow_C_Sub+Active2Passive_C_Sub+ActiveResp_C_Sub)/CN_Active;
+Active2Slow_Nreq_Sub=Active2Slow_C_Sub/CN_Slow;                 # [Mg/ha]
+Active2Passive_Nreq_Sub=Active2Passive_C_Sub/CN_Passive;        # [Mg/ha]
+N_MI_Active_Sub=Active_Nrel_Sub-Active2Slow_Nreq_Sub-Active2Passive_Nreq_Sub; # [Mg/ha]
+Active_Prel_Sub=(Active2Slow_C_Sub+Active2Passive_C_Sub+ActiveResp_C_Sub)/CP_Active;
+Active2Slow_Preq_Sub=Active2Slow_C_Sub/CP_Slow;
+Active2Passive_Preq_Sub=Active2Passive_C_Sub/CP_Passive;
+P_MI_Active_Sub=Active_Prel_Sub-Active2Slow_Preq_Sub-Active2Passive_Preq_Sub; # [Mg/ha]
+
+SlowResp_C_Sub=Slow_C_Sub*k_SlowSub*WatLimSub*TempLimSub*RespFracGeneral;  # [Mg/ha]
+Slow2Active_C_Sub=Slow_C_Sub*k_SlowSub*WatLimSub*TempLimSub*0.42;          # [Mg/ha]
+Slow2Passive_C_Sub=Slow_C_Sub*k_SlowSub*WatLimSub*TempLimSub*0.03;         # [Mg/ha]
+Slow_Nrel_Sub=(Slow2Active_C_Sub+Slow2Passive_C_Sub+SlowResp_C_Sub)/CN_Slow; # [Mg/ha]
+Slow2Active_Nreq_Sub=Slow2Active_C_Sub/CN_Active;                    # [Mg/ha]
+Slow2Passive_Nreq_Sub=Slow2Passive_C_Sub/CN_Passive;                 # [Mg/ha]
+N_MI_Slow_Sub=Slow_Nrel_Sub-Slow2Active_Nreq_Sub-Slow2Passive_Nreq_Sub;  # [Mg/ha]
+Slow_Prel_Sub=(Slow2Active_C_Sub+Slow2Passive_C_Sub+SlowResp_C_Sub)/CP_Slow;
+Slow2Active_Preq_Sub=Slow2Active_C_Sub/CP_Active;
+Slow2Passive_Preq_Sub=Slow2Passive_C_Sub/CP_Passive;
+P_MI_Slow_Sub=Slow_Prel_Sub-Slow2Active_Preq_Sub-Slow2Passive_Preq_Sub; # [Mg/ha]
+
+PassiveResp_C_Sub=Passive_C_Sub*k_PassiveSub*WatLimSub*TempLimSub*RespFracGeneral;    # [Mg/ha]
+Passive2Active_C_Sub=Passive_C_Sub*k_PassiveSub*WatLimSub*TempLimSub*(1-RespFracGeneral); # [Mg/ha]
+Passive2Active_Nrel_Sub=(Passive2Active_C_Sub+PassiveResp_C_Sub)/CN_Passive;    # [Mg/ha]
+Passive2Active_Nreq_Sub=Passive2Active_C_Sub/CN_Active;                         # [Mg/ha]
+N_MI_Passive_Sub=Passive2Active_Nrel_Sub-Passive2Active_Nreq_Sub;               # [Mg/ha]
+Passive2Active_Prel_Sub=(Passive2Active_C_Sub+PassiveResp_C_Sub)/CP_Passive; # [Mg/ha]
+Passive2Active_Preq_Sub=Passive2Active_C_Sub/CP_Active; # [Mg/ha]
+P_MI_Passive_Sub=Passive2Active_Prel_Sub-Passive2Active_Preq_Sub;  # [Mg/ha]
+
+# ------ SOM stocks subsoil --------------------------------------------------
+Active_C_Sub=max(0,Active_C_Sub+SoilLitterMetab2Active_C_Sub+SoilLitterStruc2Active_C_Sub+Slow2Active_C_Sub+Passive2Active_C_Sub
+-Active2Slow_C_Sub-Active2Passive_C_Sub-ActiveResp_C_Sub-Active_C_Erod_PixSub);  # [Mg/ha]
+Active_C_SubTot=maptotal(Active_C_Sub)/10000*pixelsize;  # [Mg]
+Active_N_Sub=max(0,Active_N_Sub+SoilLitterMetab2Active_Nreq_Sub+SoilLitterStruc2Active_Nreq_Sub+Slow2Active_Nreq_Sub+Passive2Active_Nreq_Sub-Active_Nrel_Sub); # [Mg/ha]
+Active_P_Sub=max(0,Active_P_Sub+SoilLitterMetab2Active_Preq_Sub+SoilLitterStruc2Active_Preq_Sub+Slow2Active_Preq_Sub+Passive2Active_Preq_Sub-Active_Prel_Sub); # [Mg/ha]
+
+Slow_C_Sub=max(0,Slow_C_Sub+SoilLitterStruc2Slow_C_Sub+Active2Slow_C_Sub-Slow2Active_C_Sub-Slow2Passive_C_Sub-SlowResp_C_Sub-Slow_C_Erod_PixSub); # [Mg/ha]
+Slow_C_SubTot=maptotal(Slow_C_Sub)/10000*pixelsize; # [Mg]
+Slow_N_Sub=max(0,Slow_N_Sub+SoilLitterStruc2Slow_Nreq_Sub+Active2Slow_Nreq_Sub-Slow_Nrel_Sub); # [Mg/ha]
+Slow_P_Sub=max(0,Slow_P_Sub+SoilLitterStruc2Slow_Preq_Sub+Active2Slow_Preq_Sub-Slow_Prel_Sub); # [Mg/ha]
+
+Passive_C_Sub=max(0,Passive_C_Sub+Active2Passive_C_Sub+Slow2Passive_C_Sub-Passive2Active_C_Sub-PassiveResp_C_Sub-Passive_C_Erod_PixSub);  # [Mg/ha]
+Passive_N_Sub=max(0,Passive_N_Sub+Active2Passive_Nreq_Sub+Slow2Passive_Nreq_Sub-Passive2Active_Nrel_Sub); # [Mg/ha]
+Passive_P_Sub=max(0,Passive_P_Sub+Active2Passive_Preq_Sub+Slow2Passive_Preq_Sub-Passive2Active_Prel_Sub);
+
+C_Total_Sub=SoilLitterMetab_C_Sub+SoilLitterStruc_C_Sub+Active_C_Sub+Slow_C_Sub+Passive_C_Sub; # [Mg/ha]
+CO2_C_Total_Sub=(SoilLitterMetabResp_C_Sub+SoilLitterStruc2ActiveResp_C_Sub+SoilLitterStruc2SlowResp_C_Sub+ActiveResp_C_Sub+SlowResp_C_Sub+PassiveResp_C_Sub);  # [Mg/ha]
+
+# ------ N mineralisation / immobilisation, total ------------------------------
+N_MinImm_Sub=N_MI_4_Sub+N_MI_5_Sub+N_MI_6_Sub+N_MI_Active_Sub+N_MI_Slow_Sub+N_MI_Passive_Sub;    # [Mg/ha]
+N_MinImm_Sub_Cum=N_MinImm_Sub_Cum+N_MinImm_Sub;
+# ------ P mineralisation / immobilisation, total ------------------------------
+P_MinImm_Sub=P_MI_4_Sub+P_MI_5_Sub+P_MI_6_Sub+P_MI_Active_Sub+P_MI_Slow_Sub+P_MI_Passive_Sub; # [Mg/ha]
+# ------ K mineralisation, total ------------------------------
+K_min_Sub=K_M_4_Sub;
+
+# ------ Sum up over profile ------
+C_Total_Profile=max(0,C_Total_Top+C_Total_Sub); # [Mg/ha]
+C_Total_Profile_Tot=maptotal(C_Total_Profile)/10000*pixelsize; # [Mg]
+# report cproft.out=timeoutput(TestPoints,C_Total_Profile_Tot);
+C_RootRespiration=MaintRespirationRoot/30*12; # [MgC/ha/d] 12/30=Conversion from [MgCH2O/ha/d]
+CO2_C_Profile=max(0,CO2_C_Total_Top+CO2_C_Total_Sub+C_RootRespiration);                       # [Mg/ha]
+CO2_C_ProfileTot=maptotal(CO2_C_Profile)/10000*pixelsize; # [Mg]
+CO2_C_Profile_Cum=CO2_C_Profile_Cum+CO2_C_Profile; # [Mg/ha]
+CO2_C_Profile_CumTot=maptotal(CO2_C_Profile_Cum)/10000*pixelsize; # [Mg]
+# ------ Overall C in vegetation and soil  ---------------------------------------------------------------
+# C_Veg_Soil_Tot=C_Veg_Tot+C_Total_Profile_Tot;
+# report cvstot.out=timeoutput(TestPoints,C_Veg_Soil_Tot);
+
+# ------------------------------------------------------------------------------
+# ------ Erosion ---------------------------------------------------------------
+# ------------------------------------------------------------------------------
+EntrainmentCoeffBarePlot=if(TopSDepth gt 0,EntrainmentCoeffBarePlotTop,EntrainmentCoeffBarePlotSub); # beinhaltet Kohaesion
+CoverFactor=max(0,min(1,Cover+CovEffLitter*(SurfLitterStruc_C+SurfLitterMetab_C)));  # [] range 0-1.
+## Hoher Exponent in der Erodibility-Gleichung erhöht Einfluss des covers auf Erodibility (dh diese nimmt mit steigendem Cover exponentiell ab, bei -0.05 fast linear)
+Erodibility=0.1*if(Terrestrial eq 1,max(0,2.7*sin(atan(Slope))*(1-CoverFactor)*EntrainmentCoeffBarePlot*exp(-0.05*CoverFactor))*if(Plough ne 0,1.1,1),0); # [Mg/ha/mm runoff]
+TransCap=if(Pits eq 1,0,SedConc_thresh*LandscapeRunoff_mm*10);   # [Mg/m^3]*[L/m^2]*10 = [Mg/ha]. Pits ... in abflusslosen Senken fällt alles gelöste Sediment aus
+## Version mit reduzierter Wirksamkeit hoher Wassermengen:
+ContactCoeff = 1/(0.02*LandscapeRunoff_mm+1); # [1/mm] Je stärker der Strom desto geringer sein wirksamer Anteil (absolute wirksame Menge steigt aber dennoch an)
+## Hier entsteht keine Deposition über TransCap
+## Boden wird entsprechend erosive force bzw Wassermenge mitgerissen, also LandscapeRunoff_mm
+## Begrenzung auf TransCap ist wichtig für NPK-Transport weiter unten
+SedLoadPix=min(TransCap,(TopSDepth*BDTop+0.9*SubSDepth*BDSub)*100,ContactCoeff*LandscapeRunoff_mm*Erodibility); # [Mg/ha/mm]*[mm] = [Mg/ha]  
+SedLoadPixTop=min(TopSDepth*BDTop*100,SedLoadPix);
+SedLoadPixSub=max(0,SedLoadPix-SedLoadPixTop);
+SedLoadPixCum=SedLoadPix+SedLoadPixCum;
+SedLoadPixTot=maptotal(SedLoadPix);
+## Max die Hälfte des Unterbodens (0.5*SubSDepth) kann je Zeitschritt abgetragen werden
+SedLoadLand,DepLandTransCap=accucapacityflux,accucapacitystate(LDD,SedLoadPix,min(TransCap,(TopSDepth*BDTop+SubSDepth*BDSub)*100)); 
+# Jetzt im accucapacity term enthalten: SedLoadLand=min((TopSDepth*BDTop+0.5*SubSDepth*BDSub)*100,SedLoadLand);
+SedLoadLand_Cum=SedLoadLand_Cum+SedLoadLand;
+# ------------ Deposition ----------------
+SedConc=if(LandscapeRunoff_mm eq 0,0,min(SedConc_thresh,0.1*SedLoadLand/LandscapeRunoff_mm)); # [Mg/ha]/[L/m^2]=[Mg/m^3]
+DepLandRunOn=LandscapeRunon_mm*SedConc*10;  # [L/m^2]*[Mg/m^3]*10 = [Mg/ha]
+Deposition=if(Lakes eq 1,areaaverage(DepLandTransCap+DepLandRunOn,LandCover),DepLandTransCap+DepLandRunOn);		# [Mg/ha]
+Deposition_Cum=Deposition+Deposition_Cum;
+DepositionTot=maptotal(Deposition);
+# ------ Mass balance ----------------------------------------------------------
+TopSDepth=TopSDepthEroded;
+TopSDepthEroded=if(BDTop eq 0,0,max(0,TopSDepth+(Deposition-SedLoadPixTop)/(BDTop*100))); # [cm] Meaning: Remaining topsoil depth once erosion has been considered
+SubSDepth=SubSDepthEroded;	# SubSDepth of the previous time step after erosion
+# SubSDepthEroded=if(TopSDepth gt 0,SubSDepth,max(0.001,SubSDepth+(Deposition-SedLoadPixSub)/(BDSub*100))); # [cm]
+# SubSDepthEroded=max(0.001,SubSDepth+(Deposition-SedLoadPixSub)/(BDSub*100)); # [cm]
+SubSDepthEroded=max(0.001,SubSDepth-SedLoadPixSub/(BDSub*100)); # [cm]
+TopSoilLoss=TopSDepth-TopSDepthEroded; # [cm]
+SubSoilLoss=SubSDepth-SubSDepthEroded; # [cm]
+SoilLoss=TopSoilLoss+SubSoilLoss; # [cm]
+SoilLossCum=SoilLossCum+SoilLoss;
+LossBal=maptotal(SoilLoss);
+LossBalTop=maptotal(TopSoilLoss);
+LossBalSub=maptotal(SubSoilLoss);
+report lossbal.out=timeoutput(TestPoints,LossBal);
+report lossbalt.out=timeoutput(TestPoints,LossBalTop);
+report lossbals.out=timeoutput(TestPoints,LossBalSub);
+C_Eroded=if(BDTop*TopSDepth eq 0,0,SedLoadLand*C_Total_Top/(BDTop*TopSDepth)); # [Mg/ha]
+
+# ------ N translocation ----------------------------------------------------------
+## Im folgenden steht TopSDepth, nicht TopSDepthEroded, weil sich auch N_Soil_Av_Top auf den vorigen time step bezieht
+N_Soil_Av_Top_Conc=if(TopSDepth gt 0 and BDTop ne 0,N_Soil_Av_Top/TopSDepth/BDTop*0.01,0);           # [Mg/ha]/[cm]/[Mg/m^3]*0.01 = [Mg/Mg] N concentration in Topsoil
+N_Soil_Av_Sub_Conc=N_Soil_Av_Sub/SubSDepth/BDSub*0.01; # [Mg/ha]/[cm]/[Mg/m^3]*100 = [Mg/Mg]
+# Hier muss ein Mischfaktor rein, wenn der restliche Oberboden abgetragen wird:
+Sed_N_av_PixTop=SedLoadPixTop*N_Soil_Av_Top_Conc;     #  [Mg/ha] [Mg/Mg] = [Mg/ha] N loss through erosion per pixel
+Sed_N_av_PixSub=SedLoadPixSub*N_Soil_Av_Sub_Conc;     #  [Mg/ha] [Mg/Mg] = [Mg/ha] N loss through erosion per pixel
+Sed_N_av_Land=accuflux(LDD,Sed_N_av_PixTop+Sed_N_av_PixSub);  # [Mg/ha] N in Runoff_Land
+Runoff_N_conc=if(LandscapeRunoff_mm eq 0,0,0.1*Sed_N_av_Land/LandscapeRunoff_mm);   # [Mg/ha] / [mm]*0.1 = [Mg/m^3] N Konz in run-off
+N_depos_runon=LandscapeRunon_mm*Runoff_N_conc*10;     # [mm]*[Mg/m^3]*10 = [Mg/ha] Deponiertes N aus run-on
+
+# ------ P translocation ----------------------------------------------------------
+P_Soil_Av_Top_Conc=if(TopSDepth gt 0 and BDTop ne 0,P_Soil_Av_Top/TopSDepth/BDTop*0.01,0);           # [Mg/ha]/[cm]/[Mg/m^3]*0.01 = [Mg/Mg] P concentration in Topsoil
+P_Soil_Av_Sub_Conc=P_Soil_Av_Sub/SubSDepth/BDSub*0.01; # [Mg/ha]/[cm]/[Mg/m^3]*100 = [Mg/Mg]
+Sed_P_av_PixTop=SedLoadPixTop*P_Soil_Av_Top_Conc;     #  [Mg/ha] [Mg/Mg] = [Mg/ha] P loss through erosion per pixel
+Sed_P_av_PixSub=SedLoadPixSub*P_Soil_Av_Sub_Conc;     #  [Mg/ha] [Mg/Mg] = [Mg/ha] P loss through erosion per pixel
+Sed_P_av_Land=accuflux(LDD,Sed_P_av_PixTop+Sed_P_av_PixSub);  # [Mg/ha] P in Runoff_Land
+Runoff_P_conc=if(LandscapeRunoff_mm eq 0,0,0.1*Sed_P_av_Land/LandscapeRunoff_mm);   # [Mg/ha] / [mm]*0.1 = [Mg/m^3] P Konz in run-off
+P_depos_runon=LandscapeRunon_mm*Runoff_P_conc*10;     # [mm]*[Mg/m^3]*10 = [Mg/ha] Deponiertes P aus run-on
+
+# ------ K translocation ----------------------------------------------------------
+K_Soil_Av_Top_Conc=if(TopSDepth gt 0 and BDTop ne 0,K_Soil_Av_Top/TopSDepth/BDTop*0.01,0);           # [Mg/ha]/[cm]/[Mg/m^3]*100 = [Mg/Mg] K concentration in Topsoil
+K_Soil_Av_Sub_Conc=K_Soil_Av_Sub/SubSDepth/BDSub*0.01; # [Mg/ha]/[cm]/[Mg/m^3]*100 = [Mg/Mg]
+Sed_K_av_PixTop=SedLoadPixTop*K_Soil_Av_Top_Conc;     #  [Mg/ha] [Mg/Mg] = [Mg/ha] K  loss through erosion per pixel
+Sed_K_av_PixSub=SedLoadPixSub*K_Soil_Av_Sub_Conc;     #  [Mg/ha] [Mg/Mg] = [Mg/ha] K  loss through erosion per pixel
+Sed_K_av_Land=accuflux(LDD,Sed_K_av_PixTop+Sed_K_av_PixSub);  # [Mg/ha] K in Runoff_Land
+Runoff_K_conc=if(LandscapeRunoff_mm eq 0,0,0.1*Sed_K_av_Land/LandscapeRunoff_mm);   # [Mg/ha] / [mm]*0.1 = [Mg/m^3] K Konz in run-off
+K_depos_runon=LandscapeRunon_mm*Runoff_K_conc*10;     # [mm]*[Mg/m^3]*10 = [Mg/ha] Deponiertes K aus run-on
+# ------ Active C ------------------------------------------------------------------
+Active_C_Top_Conc=if(TopSoilMass eq 0,0,Active_C_Top/TopSoilMass);		# [Mg/Mg soil]
+Active_C_Sub_Conc=if(SubSoilMass eq 0,0,Active_C_Sub/SubSoilMass);		# [Mg/Mg soil]
+Active_C_Erod_PixTop=SedLoadPixTop*Active_C_Top_Conc; 	# [Mg/ha]*[Mg/Mg] = [Mg/ha]
+Active_C_Erod_PixSub=SedLoadPixSub*Active_C_Sub_Conc; 	# [Mg/ha]*[Mg/Mg] = [Mg/ha]
+Active_C_Sed_Land=accuflux(LDD,Active_C_Erod_PixTop+Active_C_Erod_PixSub);  # [Mg/ha]
+Active_C_Sed_Land_Conc=if(SedLoadLand eq 0,0,Active_C_Sed_Land/SedLoadLand);	# [Mg/Mg]
+Act_C_Dep=Deposition*Active_C_Sed_Land_Conc; 		# [Mg/ha]
+# ------ Slow C -------------------------------------------------------------------
+Slow_C_Top_Conc=if(TopSoilMass eq 0,0,Slow_C_Top/TopSoilMass);		# [Mg/Mg soil]
+Slow_C_Sub_Conc=if(SubSoilMass eq 0,0,Slow_C_Sub/SubSoilMass);		# [Mg/Mg soil]
+Slow_C_Erod_PixTop=SedLoadPixTop*Slow_C_Top_Conc; 	# [Mg/ha]*[Mg/Mg] = [Mg/ha]
+Slow_C_Erod_PixSub=SedLoadPixSub*Slow_C_Sub_Conc; 	# [Mg/ha]*[Mg/Mg] = [Mg/ha]
+Slow_C_Sed_Land=accuflux(LDD,Slow_C_Erod_PixTop+Slow_C_Erod_PixSub);  # [Mg/ha]
+Slow_C_Sed_Land_Conc=if(SedLoadLand eq 0,0,Slow_C_Sed_Land/SedLoadLand);	# [Mg/Mg]
+Slow_C_Dep=Deposition*Slow_C_Sed_Land_Conc; 		# [Mg/ha]
+# ------ Passive C ----------------------------------------------------------------
+Passive_C_Top_Conc=if(TopSoilMass eq 0,0,Passive_C_Top/TopSoilMass);		# [Mg/Mg soil]
+Passive_C_Sub_Conc=if(SubSoilMass eq 0,0,Passive_C_Sub/SubSoilMass);		# [Mg/Mg soil]
+Passive_C_Erod_PixTop=SedLoadPixTop*Passive_C_Top_Conc; 	# [Mg/Mg]*[Mg/ha] = [Mg/ha]
+Passive_C_Erod_PixSub=SedLoadPixSub*Passive_C_Sub_Conc; 	# [Mg/Mg]*[Mg/ha] = [Mg/ha]
+Passive_C_Sed_Land=accuflux(LDD,Passive_C_Erod_PixTop+Passive_C_Erod_PixSub);  # [Mg/ha]
+Passive_C_Sed_Land_Conc=if(SedLoadLand eq 0,0,Passive_C_Sed_Land/SedLoadLand);	# [Mg/Mg]
+Pass_C_Dep=Deposition*Passive_C_Sed_Land_Conc; 		# [Mg/ha]
+
+# ------ Reports from the GUI --------------------------------------------------
+#GUIReport=(InterceptEvap,inte,Interception [mm], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Hydro)
+#GUIReport=(TPVTop,tpvt,Pore volume topsoil [mm], Y=False, M=False, D=True, TP=True, T=False,EROSION=True, GROUP=Hydro)
+#GUIReport=(TPVSub,tpvs,Pore volume subsoil [mm], Y=False, M=False, D=True, TP=True, T=False,EROSION=True, GROUP=Hydro)
+#GUIReport=(FCTop,fct,Field capacity topsoil [mm], Y=False, M=False, D=True, TP=True, T=False,EROSION=True, GROUP=Hydro)
+#GUIReport=(FCSub,fcs,Field capacity subsoil [mm], Y=False, M=False, D=True, TP=True, T=False,EROSION=True, GROUP=Hydro)
+#GUIReport=(TPVProfile,tpvp,Pore volume profile [mm], Y=False, M=False, D=True, TP=True, T=False,EROSION=True, GROUP=Hydro)
+#GUIReport=(FCProfile,fcp,Field capacity profile [mm], Y=False, M=False, D=True, TP=True, T=False,EROSION=True, GROUP=Hydro)
+#GUIReport=(TopWat,twat,Topsoil water contents [mm], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Hydro)
+#GUIReport=(SubWat,swat,Subsoil water contents [mm], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Hydro)
+#GUIReport=(GWdepth,gwdp,Groundwater depth [cm], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=Hydro)
+#GUIReport=(PlantAvWat,plwa,Plant available water [mm], Y=True, M=True, D=True, TP=True, T=False,EROSION=False, GROUP=Hydro)
+#GUIReport=(K_thetaTop,ktt,K theta topsoil [mm/d],Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(K_thetaSub,kts,K theta subsoil [mm/d],Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(Infiltration,infS,Infiltration [mm],Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(InfiltrationTot,infS,Infiltration tot [cbm],Y=False, M=False, D=False, TP=False, T=True, EROSION=False, GROUP=Hydro)
+#GUIReport=(Infiltration_Cum,infC,Infiltration cum [mm],Y=True, M=True, D=False, TP=True, T=False, EROSION=False, GROUP=Hydro)
+#GUIReport=(DeepInfiltration,deeS,Deep infiltration [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(DeepInfiltration_Cum,deeC,Deep infilt cum [mm], Y=True, M=True, D=True, TP=True, T=False, EROSION=False, GROUP=Hydro)
+#GUIReport=(Percolation,perS,Percolation [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(Percolation_Cum,perC,Percolation cum [mm], Y=True, M=True, D=False, TP=True, T=False, EROSION=False, GROUP=Hydro)
+#GUIReport=(Capillary,capi,Capillary rise [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=Hydro)
+#GUIReport=(Capillary_Cum,capiC,Capillary rise cumulative [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=Hydro)
+#GUIReport=(TranspAct,traS,Transpiration [mm], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Hydro)
+#GUIReport=(TranspActTot,traS,Transpiration tot [cbm], Y=False, M=False, D=False, TP=False, T=True,EROSION=False, GROUP=Hydro)
+#GUIReport=(TranspAct_Cum,traC,Transpiration cum [mm], Y=True, M=True, D=False, TP=True, T=False,EROSION=False, GROUP=Hydro)
+#GUIReport=(EvapSoil,evaS,Soil evaporation [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=Hydro)
+#GUIReport=(EvapSoilTot,evaS,Soil evaporation tot [cbm], Y=False, M=False, D=False, TP=False, T=True, EROSION=False, GROUP=Hydro)
+#GUIReport=(EvapSoil_Cum,evaC,Soil evaporation cum [mm], Y=True, M=True, D=False, TP=True, T=False, EROSION=False, GROUP=Hydro)
+#GUIReport=(EvapTransp,etS,Evapotranspiration [mm], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Hydro)
+#GUIReport=(EvapTranspTot,etS,Evapotranspiration tot [cbm], Y=False, M=False, D=False, TP=False, T=True,EROSION=False, GROUP=Hydro)
+#GUIReport=(EvapTransp_Cum,etC,Evapotranspiration cum [mm], Y=True, M=True, D=False, TP=True, T=False,EROSION=False, GROUP=Hydro)
+#GUIReport=(Hortonian,horS,Hortonian overland flow [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(Hortonian_Cum,horC,Hortonian cum [mm], Y=True, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=Hydro)
+#GUIReport=(Overflow,oveS,Saturation overflow [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(Overflow_Cum,oveC,Sat overflow cum [mm], Y=True, M=False, D=False, TP=True, T=False, EROSION=False, GROUP=Hydro)
+#GUIReport=(PixelRunoff,ropix,Runoff pixel mm [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(PixelRunoff_Cum,ropiC,Runoff pixel cum mm [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(LandscapeRunoff_m3,rocb,Runoff cbm [m3], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(LandscapeRunoff_mm,romm,Runoff [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(LandscapeRunoff_mm_Cum,rommC,Runoff cumulative [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(LandscapeRunon_mm,ronm,Runon [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(LandscapeRunon_mm_Cum,ronmC,Runon cumulative [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(LandscapeLateral,lata,Lateral flow [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(LandscapeLateral_Cum,lataC,Lateral flow cum [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(DischargeOut,basa,Baseflow [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(DischargeOut_Cum,basaC,Baseflow cumulative [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(SubsoilWaterLoss,sulo,Drainage from subsoil [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(SubsoilWaterLoss_Cum,suloC,Drainage from subsoil cum [mm], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=Hydro)
+#GUIReport=(N_PlantAvStocks,n_av,Plant available N soil [Mg/ha], Y=True, M=True, D=True, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(N_PlantAvTop,n_avt,Plant available N topsoil [Mg/ha], Y=True, M=True, D=True, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(N_PlantAvSub,n_avs,Plant available N subsoil [Mg/ha], Y=True, M=True, D=True, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(P_PlantAvStocks,p_av,Plant available P soil [Mg/ha], Y=True, M=True, D=True, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(P_PlantAvTop,p_avt,Plant available P topsoil [Mg/ha], Y=True, M=True, D=True, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(P_PlantAvSub,p_avs,Plant available P subsoil [Mg/ha], Y=True, M=True, D=True, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(K_PlantAvStocks,k_av,Plant available K soil [Mg/ha], Y=True, M=True, D=True, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(K_PlantAvTop,k_avt,Plant available K topsoil [Mg/ha], Y=True, M=True, D=True, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(K_PlantAvSub,k_avs,Plant available K subsoil [Mg/ha], Y=True, M=True, D=True, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(N_Soil_Av_Top,nrest,Topsoil mineral N reserves [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(N_Soil_Av_Sub,nress,Subsoil mineral N reserves [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(N_Soil_Av,nres,Profile N reserves [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(P_Soil_Av_Top,prest,Topsoil P reserves [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(P_Soil_Av_Sub,press,Subsoil P reserves [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(P_Soil_Av,pres,Profile P reserves [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(K_Soil_Av_Top,krest,Topsoil K reserves [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(K_Soil_Av_Sub,kress,Subsoil K reserves [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(K_Soil_Av,kres,Profile K reserves [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(C_Exported,cexS,C exported [Mg/ha], Y=False, M=False, D=False, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(N_Exported,nexS,N exported [Mg/ha], Y=False, M=False, D=False, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(N_ExportedTot,nexS,N exported tot [Mg], Y=False, M=False, D=False, TP=False, T=True,EROSION=False, GROUP=soil)
+#GUIReport=(N_Exported_Cum,nexC,N exported cum [Mg/ha], Y=True, M=False, D=False, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(P_Exported,pexS,P exported [Mg/ha], Y=False, M=False, D=False, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(P_ExportedTot,pexS,P exported tot [Mg], Y=False, M=False, D=False, TP=False, T=True,EROSION=False, GROUP=soil)
+#GUIReport=(P_Exported_Cum,pexC,P exported cum [Mg/ha], Y=True, M=False, D=False, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(K_Exported,kexS,K exported [Mg/ha], Y=False, M=False, D=False, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(K_ExportedTot,kexS,K exported tot [Mg], Y=False, M=False, D=False, TP=False, T=True,EROSION=False, GROUP=soil)
+#GUIReport=(K_Exported_Cum,kexC,K exported cum [Mg/ha], Y=True, M=False, D=False, TP=True, T=False,EROSION=False, GROUP=soil)
+#GUIReport=(Cover,cov,Ground cover vegetation [], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(CoverFactor,covfac,Cover factor [], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(TopSDepth,dept,Topsoil depth [cm], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(SoilLoss,slos,Soil loss [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(SoilLossCum,slosC,Soil loss cum [Mg/ha], Y=True, M=True, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(N_LeachTopSub_Cum,NltsC,N leached top to sub cum [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(N_LeachLatIn,Nlti,N leached top lateral in [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(N_LeachLatOut,Nlto,N leached top lateral out [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(N_LeachLatOut_Cum,NltoC,N leached top lateral out cum [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(N_LeachVertOutSub,Nlvertsub,N leached vertical subsoil out [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(N_LeachVertOutSub_Cum,NlvertsubC,N leached vertical subsoil out cum [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(N_LeachLatOutSub_Cum,NlloutsubC,N leached lateral subsoil out cum [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(N_LeachLatInSub_Cum,NllinsubC,N leached lateral subsoil in cum [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(Erodibility,erty,Erodibility of soil [Mg/m^3], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(SedLoadPix,sedp,Sediments originating on pixel [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(SedLoadPixCum,sedpC,Sediments originating on pixel cum [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(SedLoadPixTot,sedpT,Sediments originating on pixel tot [Mg/ha], Y=False, M=False, D=True, TP=False, T=True, EROSION=True, GROUP=soil)
+#GUIReport=(SedLoadLandPot,sedlp,Sediment load potential [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(SedConc,sedc,Sediment conc in runoff [Mg/m^3], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(TransCap,trcp,Transport capacity of runoff for sediments [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(SedLoadLand,sedl,Sediment load actual [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(SedLoadLand_Cum,sedlC,Sediment load actual cum [Mg/ha], Y=True, M=True, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(DepLandTransCap,deptr,Deposition due to transport capacity [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(DepLandRunOn,depro,Deposition due to run-on [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(Deposition,dep,Deposition [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(Deposition_Cum,depoC,Deposition cum [Mg/ha], Y=True, M=True, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(DepositionTot,dep,Deposition total [Mg/ha], Y=False, M=False, D=True, TP=False, T=True, EROSION=True, GROUP=soil)
+#GUIReport=(N_depos_runon,depN,N deposited [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(P_depos_runon,depP,P deposited [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(K_depos_runon,depK,K deposited [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=True, GROUP=soil)
+#GUIReport=(D,d,Development stage [], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(MaintRespirationShoot,mres,Maintenance respiration AGB [MgCH2O/day/ha], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(MaintRespirationRoot,mrer,Maintenance respiration BGB [MgCH2O/day/ha], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(WaterStress,wcon,Water stress [], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(N_constraint,ncon,N constraint [], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(P_constraint,pcon,P constraint [], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(K_constraint,kcon,K constraint [], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(Yield,yielS,Yield on harvest day [Mg/ha], Y=True, M=False, D=False, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(YieldCum,yielC,Yield yearly cumulative [Mg/ha], Y=True, M=False, D=False, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(dWact,dwac,Dry matter increase [Mg/ha], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(LAItot,lai,Leaf area index [], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(RootingDepth,root,RootingDepth [cm], Y=False, M=False, D=False, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(W,w,Biomass [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(WTot,w,Biomass tot [Mg], Y=False, M=False, D=False, TP=False, T=True,EROSION=False, GROUP=Plant)
+#GUIReport=(Wlv,wlv,Biomass leaves [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(Wst,wst,Biomass stems [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(Wrt,wrt,Biomass roots [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(Wrtfine,wrtf,Biomass fine roots [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(Wrtcoarse,wrtc,Biomass coarse roots [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(dWDlv,dtlv,Death leaves [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(dWDrt,dtrt,Death roots [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(dWDst,dtst,Death stems [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(N_PlantUpCum,n_upc,N uptake cumulative [Mg/ha], Y=True, M=False, D=False, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(N_PlantUpCumTot,n_uptc,N uptake cum tot [Mg], Y=False, M=False, D=False, TP=False, T=True,EROSION=False, GROUP=Plant)
+#GUIReport=(P_PlantUpCum,p_up,P uptake cum [Mg/ha], Y=True, M=False, D=False, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(P_PlantUpCumTot,p_up,P uptake cum tot [Mg], Y=False, M=False, D=False, TP=False, T=True,EROSION=False, GROUP=Plant)
+#GUIReport=(K_PlantUpCum,k_up,K uptake cum [Mg/ha], Y=True, M=False, D=False, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(K_PlantUpCumTot,k_up,K uptake cum tot [Mg], Y=False, M=False, D=False, TP=False, T=True,EROSION=False, GROUP=Plant)
+#GUIReport=(Daily_latex_flow,lat_fl,Daily latex flow [MgDM/d/ha], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(Latex_export,lat_ex,Latex export [MgDM/d/ha], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(dWst,dwst,Woody biomass increase [MgDM/d/ha], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=Plant)
+#GUIReport=(SurfLitterMetab_C,umc,Surface litter metabolic C [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(SurfLitterMetab_CTot,umc,Surface litter metabolic C tot [Mg/ha], Y=False, M=False, D=False, TP=False, T=True,EROSION=False, GROUP=som)
+#GUIReport=(LeafLitterIn_DM,uli,Leaf litter inputs DM [Mg/ha], Y=False, M=True, D=True, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(SurfLitterMetab_N,umn,Surface litter metabolic N [Mg/ha], Y=True, M=False, D=False, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(SurfLitterStruc_C,usc,Surface litter structural C [Mg/ha], Y=True, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(SurfLitterStruc_CTot,usc,Surface litter structural C tot [Mg], Y=False, M=False, D=False, TP=False, T=True,EROSION=False, GROUP=som)
+#GUIReport=(SurfLitterStruc_N,usn,Surface litter structural N [Mg/ha], Y=True, M=False, D=False, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(SoilLitterMetab_C_Top,omct,Soil litter metabolic C topsoil [Mg/ha], Y=True, M=True, D=False, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(SoilLitterMetab_C_TopTot,omct,Soil litter metabolic C topsoil tot [Mg], Y=False, M=False, D=False, TP=False, T=True,EROSION=False, GROUP=som)
+#GUIReport=(SoilLitterMetab_N_Top,omnt,Soil litter metabolic N topsoil [Mg/ha], Y=True, M=True, D=False, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(SoilLitterStruc_C_Top,osct,Soil litter structural C topsoil [Mg/ha], Y=True, M=True, D=False, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(SoilLitterStruc_C_TopTot,osct,Soil litter structural C topsoil tot [Mg], Y=False, M=False, D=False, TP=False, T=True,EROSION=False, GROUP=som)
+#GUIReport=(SoilLitterStruc_N_Top,osnt,Soil litter structural N topsoil [Mg/ha], Y=True, M=True, D=False, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(Slow_C_Top,c_st,Slow C topsoil [Mg/ha], Y=True, M=True, D=True, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(Slow_C_TopTot,c_st,Slow C topsoil tot [Mg], Y=False, M=False, D=True, TP=False, T=True,EROSION=False, GROUP=som)
+#GUIReport=(Passive_C_Top,c_pt,Passive C Topsoil [Mg/ha], Y=True, M=True, D=True, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(Passive_C_TopTot,c_pt,Passive C Topsoil tot [Mg/ha], Y=False, M=False, D=True, TP=False, T=True,EROSION=False, GROUP=som)
+#GUIReport=(C_Total_Top,c_tt,Total C Topsoil [Mg/ha],Y=True, M=True, D=False, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(N_MinImm_Top,nmitS,N mineralised/immob topsoil [Mg/ha], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(N_MinImm_Sub,nmisS,N mineralised/immob subsoil [Mg/ha], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(N_MinImm_Top_Cum,nmitC,N mineralised/immob topsoil cum [Mg/ha], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(N_MinImm_Sub_Cum,nmisC,N mineralised/immob subsoil cum [Mg/ha], Y=False, M=False, D=True, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(Slow_C_Sub,c_ss,Slow C subsoil [Mg/ha], Y=True, M=True, D=True, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(Slow_C_SubTot,c_ss,Slow C subsoil tot [Mg], Y=False, M=False, D=True, TP=False, T=True,EROSION=False, GROUP=som)
+#GUIReport=(Passive_C_Sub,c_ps,Passive C subsoil [Mg/ha], Y=True, M=True, D=True, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(Passive_C_SubTot,c_ps,Passive C subsoil tot [Mg/ha], Y=True, M=True, D=True, TP=False, T=True,EROSION=False, GROUP=som)
+#GUIReport=(C_Total_Sub,c_ts,Total C Subsoil [Mg/ha],Y=True, M=True, D=False, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(CO2_C_Profile,co2S,Soil CO2 release [Mg/ha], Y=False, M=False, D=False, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(CO2_C_ProfileTot,co2,Soil CO2 release tot [Mg], Y=False, M=False, D=False, TP=False, T=True,EROSION=False, GROUP=som)
+#GUIReport=(CO2_C_Profile_Cum,co2C,Soil CO2 release cum [Mg/ha], Y=True, M=True, D=False, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(CO2_C_Profile_CumTot,co2C,Soil CO2 release cum tot [Mg], Y=False, M=False, D=False, TP=False, T=True,EROSION=False, GROUP=som)
+#GUIReport=(BDTop,bdtop,Bulk density topsoil [Mg/m^3], Y=True, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(BDSub,bdsub,Bulk density subsoil [Mg/m^3], Y=True, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(Recollect_SurfMetabC,recmC,Recollected metab C [Mg/ha], Y=False, M=False, D=False, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(Recollect_SurfMetabN,recmN,Recollected metab N [Mg/ha], Y=False, M=False, D=False, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(Recollect_SurfMetabP,recmP,Recollected metab P [Mg/ha], Y=False, M=False, D=False, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(Recollect_SurfStrucC,recsCC,Recollected struc C [Mg/ha], Y=False, M=False, D=False, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(Recollect_SurfStrucN,recsN,Recollected struc N [Mg/ha], Y=False, M=False, D=False, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(Recollect_SurfStrucP,recsP,Recollected struc P [Mg/ha], Y=False, M=False, D=False, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(Recollect_SurfStrucK,recsK,Recollected struc K [Mg/ha], Y=False, M=False, D=False, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(Burn_SurfMetabC,burnmC,Burned metab C [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(Burn_SurfMetabN,burnmN,Burned metab N [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(Burn_SurfMetabP,burnmP,Burned metab P [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(Burn_SurfStrucC,burnsC,Burned struc C [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(Burn_SurfStrucN,burnsN,Burned struc N [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(Burn_SurfStrucP,burnsP,Burned struc P [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(Burn_SurfStrucK,burnsK,Burned struc K [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(N_Ash,nashS,N in ash [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(N_Ash_Cum,nashC,N in ash cumulative [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(P_Ash,pash,P in ash [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(K_Ash,kash,K in ash [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(C2Air,cburn,C burned [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(N2Air,nburnS,N burned [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(N2Air_Cum,nburnC,N burned cumulative [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(P2Air,pburn,P burned [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(K2Air,kburn,K burned [Mg/ha], Y=False, M=False, D=True, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(NFix_Cum,nfixC,N fixed from air cumulative [Mg/ha], Y=True, M=False, D=False, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(N_Fert_Cum,nfertC,N fertiliser input cum [Mg/ha], Y=True, M=False, D=False, TP=True, T=False, EROSION=False, GROUP=soil)
+#GUIReport=(Active_C_Top,c_at,Active C topsoil [Mg/ha], Y=True, M=True, D=True, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(Active_C_TopTot,c_at,Active C topsoil tot [Mg], Y=False, M=False, D=True, TP=False, T=True,EROSION=False, GROUP=som)
+#GUIReport=(Active_C_Sub,c_as,Active C subsoil [Mg/ha], Y=True, M=True, D=True, TP=True, T=False,EROSION=False, GROUP=som)
+#GUIReport=(Active_C_SubTot,c_as,Active C subsoil tot [Mg], Y=False, M=False, D=True, TP=False, T=True,EROSION=False, GROUP=som)
+#GUIReport=(CN_SurfLitterMetab,cnmet,CN metabolic surf litter [], Y=False, M=False, D=False, TP=True, T=False,EROSION=False, GROUP=som)

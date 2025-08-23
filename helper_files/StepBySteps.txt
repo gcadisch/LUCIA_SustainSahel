@@ -1,0 +1,13 @@
+ANlegen von neuen LanduseDatas:
+1. 	in LanduseData eine FUnktion anlegen initDIE_WERT(self)
+2.1 Aufruf in LanduseData.__init__() eintragen
+2.2	In globals.landuse._init__ die Konstanten eintragen und sämtliche davon abhägige WErte anpassen
+	(Die ganzen START, STOPS und WHOLE_COUNT sowie, =range(???)
+3. 	Variablen anlegen
+4. 	die get_xxxx_Dict Funktion anlegen und bei Punkt 3. ans erstellen denken !!!
+5. 	im LanduseModel die Funktionen 
+		data(), setData(), headerData() evt. flags()
+	anpassen
+6. 	Im LanduseModelDelegat die Editoren anpassen jenach dem ob standart "doubleSpinBox oder was anderes als
+   	Editor gewünscht ist
+7. 	Natürlich der gewünschten View die neuen Daten -> also das Model übergegen	

@@ -1,0 +1,630 @@
+#!/usr/bin/python2.7
+# -*- coding: utf-8 -*-
+
+# This file initialises parameters for the intercropping lists. They have been externalised to make luciaMaster.py shorter.
+
+# preamble to allow importing of modules relative to base folder
+import os, sys, inspect
+currentdir = os.path.dirname(os.path.abspath(inspect.getfile(inspect.currentframe())))
+basedir = os.path.dirname(os.path.dirname(currentdir))
+sys.path.insert(0,basedir) 
+
+import numpy as np
+
+def readSoilInitialisation(in_class):
+	soil_luts = os.path.join(os.getcwd(),"soil1.lut")
+	soil_data_nohead = np.loadtxt(soil_luts, skiprows = 1)
+	in_class.n_hor = soil_data_nohead.shape[0]
+	
+	in_class.thickness = [None] * (in_class.n_hor)
+	in_class.thickness_prev = [None] * (in_class.n_hor)
+	in_class.thickness_change = [None] * (in_class.n_hor)
+	in_class.stones = [None] * (in_class.n_hor)
+	in_class.bd_adj = [None] * (in_class.n_hor)
+	in_class.sand = [None] * (in_class.n_hor)
+	in_class.clay = [None] * (in_class.n_hor)
+	in_class.soc = [None] * (in_class.n_hor)
+	in_class.nt = [None] * (in_class.n_hor)
+	in_class.nmin = [None] * (in_class.n_hor)
+	in_class.pbray = [None] * (in_class.n_hor)
+	in_class.kav = [None] * (in_class.n_hor)
+	in_class.ph = [None] * (in_class.n_hor)
+	in_class.theta = [None] * (in_class.n_hor)
+	in_class.p_sorp = [None] * (in_class.n_hor)
+	in_class.p_rel_parmat = [None] * (in_class.n_hor)
+	in_class.k_rel_parmat = [None] * (in_class.n_hor)
+
+	in_class.top_soil = [None] * (in_class.n_hor)
+	in_class.lower_bound = [None] * (in_class.n_hor)
+	
+	in_class.temp_lim = [None] * (in_class.n_hor)
+	in_class.wat_lim = [None] * (in_class.n_hor)
+	
+	in_class.p_min = [None] * (in_class.n_hor)
+	in_class.c_som = [None] * (in_class.n_hor)
+	in_class.cn_soil = [None] * (in_class.n_hor)
+	in_class.n_min_imm = [None] * (in_class.n_hor)
+	in_class.n_minimm_cm = [None] * (in_class.n_hor)
+	in_class.p_minimm = [None] * (in_class.n_hor)
+	in_class.k_min = [None] * (in_class.n_hor)
+	in_class.p_soil_stable = [None] * (in_class.n_hor)
+	
+	in_class.NO3_in_N_conc = [None] * (in_class.n_hor)
+	in_class.ads_coeff_NO3 = [None] * (in_class.n_hor)
+	in_class.ads_coeff_NH4 = [None] * (in_class.n_hor)
+	in_class.ads_coeff_n = [None] * (in_class.n_hor)
+	in_class.p_sorp_clay = [None] * (in_class.n_hor)
+	in_class.alox = [None] * (in_class.n_hor)
+	in_class.p_sorp_alox = [None] * (in_class.n_hor)
+	
+	# ------ SPAW ----------------------------------------------------------------------------------------------------------------------
+	in_class.pwp_approx = [None] * (in_class.n_hor)
+	in_class.pwp = [None] * (in_class.n_hor)
+	in_class.pwp_rel = [None] * (in_class.n_hor)
+	in_class.fc_approx1 = [None] * (in_class.n_hor)
+	in_class.fc_approx2 = [None] * (in_class.n_hor)
+	in_class.ac_approx1 = [None] * (in_class.n_hor)
+	in_class.ac_approx2 = [None] * (in_class.n_hor)
+	in_class.ac_fc_sum = [None] * (in_class.n_hor)
+	in_class.sand_adj = [None] * (in_class.n_hor)
+	in_class.sat_adj = [None] * (in_class.n_hor)
+	in_class.bd_matrix_om = [None] * (in_class.n_hor)
+	in_class.bd_mat = [None] * (in_class.n_hor)
+	in_class.tpv = [None] * (in_class.n_hor)
+	in_class.tpv_rel = [None] * (in_class.n_hor)
+	in_class.poros_change_fac = [None] * (in_class.n_hor)
+	in_class.fc = [None] * (in_class.n_hor)
+	in_class.fc_rel = [None] * (in_class.n_hor)
+	in_class.ac_comp = [None] * (in_class.n_hor)
+	in_class.lambd = [None] * (in_class.n_hor)
+	in_class.stones_wt = [None] * (in_class.n_hor)
+	in_class.gravel_red_fac_ksat = [None] * (in_class.n_hor)
+	in_class.ksat = [None] * (in_class.n_hor)
+	in_class.tension_b = [None] * (in_class.n_hor)
+	in_class.tension_a = [None] * (in_class.n_hor)
+	in_class.psiE_approx1 = [None] * (in_class.n_hor)
+	in_class.psiE = [None] * (in_class.n_hor)
+	in_class.psi = [None] * (in_class.n_hor)
+	in_class.avFC = [None] * (in_class.n_hor)
+	in_class.bd = [None] * (in_class.n_hor)
+	in_class.air_entry_to_fc = [None] * (in_class.n_hor)
+	in_class.som = [None] * (in_class.n_hor)
+
+	# ------ Soil temp ------------------------------------------------------------
+	in_class.middle_hor = [None] * in_class.n_hor
+	in_class.t_prev = [None] * (in_class.n_hor)
+	in_class.damp_r = [None] * (in_class.n_hor)
+	in_class.soil_t = [None] * (in_class.n_hor)
+	
+	in_class.bd_prev = [None] * in_class.n_hor
+	in_class.som_prev = [None] * in_class.n_hor
+	in_class.sand_prev = [None] * in_class.n_hor
+	in_class.clay_prev = [None] * in_class.n_hor
+	in_class.som_change = [None] * in_class.n_hor
+	in_class.bd_change = [None] * in_class.n_hor
+	in_class.sand_change = [None] * in_class.n_hor
+	in_class.clay_change = [None] * in_class.n_hor
+	in_class.soil_change = [None] * in_class.n_hor
+	
+	in_class.dWDrt_exp = [None] * in_class.n_hor
+	in_class.dWDrt_p = [None] * in_class.n_hor
+	in_class.k_soil_litter_met = [None] * in_class.n_hor
+	in_class.root_sys_vol_ha = [None] * in_class.n_hor
+	in_class.root_sys_vol_ha_p = [None] * in_class.n_hor
+	in_class.thickness_eroded = [None] * in_class.n_hor
+	in_class.thickness_after_erosion = [None] * in_class.n_hor
+	in_class.soil_mass = [None] * in_class.n_hor
+	# ------ Soil water ----------------------------------------------------------
+	in_class.k_theta = [None] * in_class.n_hor
+	in_class.sat_def = [None] * in_class.n_hor
+	in_class.net_capill = [None] * in_class.n_hor
+	in_class.inf_cum_prev = [None] * in_class.n_hor
+	in_class.inf_denom = [None] * in_class.n_hor
+	in_class.inf_fac = [None] * in_class.n_hor
+	in_class.infiltrability = [None] * in_class.n_hor
+	in_class.infiltration = [None] * in_class.n_hor
+# for testing:
+	in_class.infiltration_c = [None] * in_class.n_hor
+	in_class.testA = [None] * in_class.n_hor
+	in_class.testB = [None] * in_class.n_hor
+	in_class.water_vapor_diff = [None] * in_class.n_hor
+
+	in_class.infiltration_cum = [None] * in_class.n_hor
+	in_class.infiltration_ws = [None] * in_class.n_hor
+	in_class.deep_inf = [None] * in_class.n_hor
+	in_class.deep_inf_cum = [None] * in_class.n_hor
+	in_class.kR = [None] * in_class.n_hor
+	in_class.theta_rel = [None] * in_class.n_hor
+	in_class.theta_prel = [None] * in_class.n_hor
+	in_class.theta_prev = [None] * in_class.n_hor
+	in_class.theta_crit = [None] * in_class.n_hor
+	in_class.tr_red_drought = [None] * in_class.n_hor
+	in_class.tr_red_drought_wtd = [None] * in_class.n_hor
+	in_class.tr_red_stag = [None] * in_class.n_hor
+	in_class.tr_red_stag_wtd = [None] * in_class.n_hor
+	in_class.rooted_thickness = [None] * in_class.n_hor
+	in_class.capill = [None] * in_class.n_hor
+	in_class.capill_cm = [None] * in_class.n_hor
+	in_class.capill_out = [None] * in_class.n_hor
+	in_class.plant_up_wat = [None] * in_class.n_hor
+	in_class.plant_up_wat_t = [None] * in_class.n_hor
+	in_class.percolat_pot = [None] * in_class.n_hor
+	in_class.perco_out_pot = [None] * in_class.n_hor
+	in_class.lat_out_pot = [None] * in_class.n_hor
+	in_class.uptake_pot = [None] * in_class.n_hor
+	in_class.percolat_in = [None] * in_class.n_hor
+	in_class.percolat_out_pot = [None] * in_class.n_hor
+	in_class.percolat_out = [None] * in_class.n_hor
+	in_class.perco = [None] * in_class.n_hor
+	in_class.perco_cm = [None] * in_class.n_hor
+	in_class.lateral = [None] * in_class.n_hor
+	in_class.lat_in_down = [None] * in_class.n_hor
+	in_class.lat_in_ldd_mm = [None] * in_class.n_hor
+	in_class.lat_out_ldd_mm = [None] * in_class.n_hor
+	in_class.lat_out_ldd = [None] * in_class.n_hor
+	in_class.lat_out_ldd_cm = [None] * in_class.n_hor
+	in_class.overflow = [None] * in_class.n_hor
+	in_class.coeff_moist_tens = [None] * in_class.n_hor
+	in_class.gw_level = [None] * in_class.n_hor
+	in_class.inf_pot = [None] * in_class.n_hor
+	in_class.deep_pot = [None] * in_class.n_hor
+	in_class.wb_check = [None] * in_class.n_hor
+	in_class.leach_n_solute_con = [None] * in_class.n_hor
+	in_class.leach_vert_out_n = [None] * in_class.n_hor
+	in_class.leach_vert_out_n_cm = [None] * in_class.n_hor
+	in_class.leach_vert_in_n = [None] * in_class.n_hor
+	in_class.leach_lat_out_pot_n = [None] * in_class.n_hor
+	in_class.leach_lat_out_n = [None] * in_class.n_hor
+	in_class.leach_lat_out_n_cm = [None] * in_class.n_hor
+	in_class.leach_lat_in_n = [None] * in_class.n_hor
+	in_class.leach_lat_in_n_cm = [None] * in_class.n_hor
+	in_class.leach_lat_in_p = [None] * in_class.n_hor
+	in_class.leach_lat_out_p = [None] * in_class.n_hor
+	in_class.leach_lat_out_p_cm = [None] * in_class.n_hor
+	in_class.leach_vert_out_p = [None] * in_class.n_hor
+	in_class.leach_vert_out_p_cm = [None] * in_class.n_hor
+	in_class.leachate_conc_p = [None] * in_class.n_hor
+	in_class.ads_coeff_N = [None] * in_class.n_hor
+	
+	in_class.n_soil_av = [None] * in_class.n_hor
+	in_class.p_soil_av = [None] * in_class.n_hor
+	in_class.k_soil_av = [None] * in_class.n_hor
+	in_class.n_conc_av = [None] * in_class.n_hor
+	in_class.p_conc_av = [None] * in_class.n_hor
+	in_class.k_conc_av = [None] * in_class.n_hor
+	# in_class.dummy = [None] * in_class.n_hor
+	
+	in_class.n_min_imm = [None] * in_class.n_hor
+	in_class.n_min_imm_cm = [None] * in_class.n_hor
+	in_class.p_minimm = [None] * in_class.n_hor
+	in_class.k_min_imm = [None] * in_class.n_hor
+	in_class.n_plant_upt_t = [None] * in_class.n_hor
+	in_class.p_plant_upt_t = [None] * in_class.n_hor
+	in_class.k_plant_upt_t = [None] * in_class.n_hor
+	
+	in_class.P_sorp_alox = [None] * in_class.n_hor
+	in_class.P_desorp_wat = [None] * in_class.n_hor
+	in_class.P_desorp_ph = [None] * in_class.n_hor
+	in_class.P_sorp_clay = [None] * in_class.n_hor
+	in_class.P_desorp = [None] * in_class.n_hor
+	in_class.P_sorp = [None] * in_class.n_hor
+	in_class.p_soil_stable = [None] * in_class.n_hor
+	
+	in_class.p_soil_stable = [None] * in_class.n_hor
+	in_class.plant_up_n = [None] * in_class.n_hor
+	in_class.plant_up_p = [None] * in_class.n_hor
+	in_class.plant_up_k = [None] * in_class.n_hor
+	in_class.plant_up_n_t = [None] * in_class.n_hor
+	in_class.plant_up_p_t = [None] * in_class.n_hor
+	in_class.plant_up_k_t = [None] * in_class.n_hor
+	
+	in_class.lit_dm = [None] * in_class.n_hor
+	in_class.lit_c = [None] * in_class.n_hor
+	in_class.lit_n = [None] * in_class.n_hor
+	in_class.lit_n_conc = [None] * in_class.n_hor
+	in_class.lit_p = [None] * in_class.n_hor
+	in_class.lit_p_conc = [None] * in_class.n_hor
+	in_class.lit_k = [None] * in_class.n_hor
+	in_class.lit_k_conc = [None] * in_class.n_hor
+	in_class.lit_cn = [None] * in_class.n_hor
+	in_class.lit_lig = [None] * in_class.n_hor
+	in_class.lit_met_c_t = [None] * in_class.n_hor
+	in_class.lit_met_prot_c_t = [None] * in_class.n_hor
+	in_class.lit_met_c = [None] * in_class.n_hor
+	in_class.lit_met_n = [None] * in_class.n_hor
+	in_class.lit_met_p = [None] * in_class.n_hor
+	in_class.lit_met_cp = [None] * in_class.n_hor
+	in_class.lit_struc_c = [None] * in_class.n_hor
+	in_class.lit_struc_c_t = [None] * in_class.n_hor
+	in_class.lit_struc_n = [None] * in_class.n_hor
+	in_class.lit_struc_p = [None] * in_class.n_hor
+	
+	in_class.k_lit_met = [None] * in_class.n_hor
+	in_class.k_lit_struc = [None] * in_class.n_hor
+	in_class.k_act = [None] * in_class.n_hor
+	in_class.k_slow = [None] * in_class.n_hor
+	in_class.k_pass = [None] * in_class.n_hor
+# To do: Einordnen
+	in_class.soil_temp = [None] * in_class.n_hor
+	in_class.entrain_coeff = [None] * in_class.n_hor
+	in_class.sed_av_pix_n = [None] * in_class.n_hor
+	in_class.sed_av_pix_p = [None] * in_class.n_hor
+	in_class.sed_av_pix_k = [None] * in_class.n_hor
+	in_class.erod_pix_act_c = [None] * in_class.n_hor
+	in_class.erod_pix_slow_c = [None] * in_class.n_hor
+	in_class.erod_pix_pass_c = [None] * in_class.n_hor
+	in_class.dWDrt_t = [None] * in_class.n_hor
+	in_class.lit_met_share = [None] * in_class.n_hor
+	in_class.som_act_frac = [None] * in_class.n_hor
+	in_class.som_act_frac_t = [None] * in_class.n_hor
+	in_class.som_slow_frac = [None] * in_class.n_hor
+	in_class.som_slow_frac_t = [None] * in_class.n_hor
+	in_class.som_pass_frac_t = [None] * in_class.n_hor
+	in_class.act_c = [None] * in_class.n_hor
+	in_class.act_n = [None] * in_class.n_hor
+	in_class.act_p = [None] * in_class.n_hor
+	in_class.slow_c = [None] * in_class.n_hor
+	in_class.slow_n = [None] * in_class.n_hor
+	in_class.slow_p = [None] * in_class.n_hor
+	in_class.pass_c = [None] * in_class.n_hor
+	in_class.pass_n = [None] * in_class.n_hor
+	in_class.pass_p = [None] * in_class.n_hor
+	in_class.c_t = [None] * in_class.n_hor
+	in_class.n_t = [None] * in_class.n_hor
+
+	# ------ Roots ------------------------------
+	in_class.wrt_wt_dm = [None] * in_class.n_hor
+	in_class.wrt_wt_wat_norm = [None] * in_class.n_hor
+	in_class.wrt_wt_n = [None] * in_class.n_hor
+	in_class.wrt_wt_p = [None] * in_class.n_hor
+	in_class.wrt_wt_k = [None] * in_class.n_hor
+	in_class.wrt_wt_all_mean = [None] * in_class.n_hor
+	in_class.wrt_wt_all_mean_p = [None] * in_class.n_hor
+	in_class.dw_rt = [None] * in_class.n_hor
+	in_class.w_rtf = [None] * in_class.n_hor
+	in_class.dWDrt = [None] * in_class.n_hor
+	in_class.dwnrt = [None] * in_class.n_hor
+	in_class.dw_rtf = [None] * in_class.n_hor
+	in_class.dw_rtcrs = [None] * in_class.n_hor
+	in_class.len_rtf = [None] * in_class.n_hor
+	in_class.rt_sys_depth_overshoot = [None] * in_class.n_hor
+	in_class.rt_overlap_h = [None] * in_class.n_hor
+	in_class.segmentAreaSpATop = [None] * in_class.n_hor
+	in_class.rt_overlap_exp = [None] * in_class.n_hor
+	in_class.rt_overlap_alpha = [None] * in_class.n_hor
+	in_class.rt_overlap_seg_area_SpA = [None] * in_class.n_hor
+	in_class.areaReqSpB = [None] * in_class.n_hor
+	in_class.nr_SpB_seg_SpA = [None] * in_class.n_hor
+	in_class.rt_overlap_area = [None] * in_class.n_hor
+	in_class.rt_overlap_vol = [None] * in_class.n_hor
+	in_class.rhizo_in_overlap = [None] * in_class.n_hor
+	in_class.plant_up_wat_prel = [None] * in_class.n_hor
+	in_class.plant_up_wat_post = [None] * in_class.n_hor
+	in_class.n_plant_up_prel_p = [None] * in_class.n_hor
+	in_class.p_plant_up_prel_p = [None] * in_class.n_hor
+	in_class.k_plant_up_prel_p = [None] * in_class.n_hor
+	
+	in_class.temp_lim = [None] * in_class.n_hor
+	in_class.wat_lim = [None] * in_class.n_hor
+	
+	in_class.lit_met_c = [None] * in_class.n_hor
+	in_class.lit_met_n = [None] * in_class.n_hor
+	in_class.lit_met_p = [None] * in_class.n_hor
+	in_class.lit_struc2act_resp_c = [None] * in_class.n_hor
+	in_class.lit_met2act_c_t = [None] * in_class.n_hor
+	in_class.lit_met2act_n_req_t = [None] * in_class.n_hor
+	in_class.n_minimm4_t = [None] * in_class.n_hor
+	in_class.p_minimm4_t = [None] * in_class.n_hor
+	in_class.k_min4_t = [None] * in_class.n_hor
+	in_class.n_minimm5_t = [None] * in_class.n_hor
+	in_class.p_minimm5_t = [None] * in_class.n_hor
+	in_class.n_minimm6_t = [None] * in_class.n_hor
+	in_class.p_minimm6_t = [None] * in_class.n_hor
+	in_class.lit_struc2act_resp_c_t = [None] * in_class.n_hor
+	in_class.lit_struc2act_c_t = [None] * in_class.n_hor
+	in_class.lit_struc2act_n_req_t = [None] * in_class.n_hor
+	in_class.lit_struc2act_p_req_t = [None] * in_class.n_hor
+	in_class.lit_struc2slow_resp_c_t = [None] * in_class.n_hor
+	in_class.lit_struc2slow_c_t = [None] * in_class.n_hor
+	in_class.lit_struc2slow_n_req_t = [None] * in_class.n_hor
+	in_class.lit_struc2slow_p_req_t = [None] * in_class.n_hor
+	in_class.lit_met_resp_c_t = [None] * in_class.n_hor
+	in_class.lit_met_c_t = [None] * in_class.n_hor
+	in_class.lit_met_n_t = [None] * in_class.n_hor
+	in_class.lit_met_prot_n_t = [None] * in_class.n_hor
+	in_class.lit_met_p_t = [None] * in_class.n_hor
+	in_class.lit_struc_c_t = [None] * in_class.n_hor
+	in_class.lit_struc_n_t = [None] * in_class.n_hor
+	in_class.lit_struc_p_t = [None] * in_class.n_hor
+	
+	in_class.plant_up_wat_t = [None] * in_class.n_hor
+	in_class.plant_up_n_t = [None] * in_class.n_hor
+	in_class.plant_up_p_t = [None] * in_class.n_hor
+	in_class.plant_up_k_t = [None] * in_class.n_hor
+	
+	in_class.act_resp_c = [None] * in_class.n_hor
+	in_class.act2slow_c = [None] * in_class.n_hor
+	in_class.act2pass_c = [None] * in_class.n_hor
+	in_class.act_n_rel = [None] * in_class.n_hor
+	in_class.act2slow_n_req = [None] * in_class.n_hor
+	in_class.act2pass_n_req = [None] * in_class.n_hor
+	in_class.act_n_minimm = [None] * in_class.n_hor
+	in_class.act_p_rel = [None] * in_class.n_hor
+	in_class.act2slow_p_req = [None] * in_class.n_hor
+	in_class.act2pass_p_req = [None] * in_class.n_hor
+	in_class.act_p_minimm = [None] * in_class.n_hor
+	in_class.slow_resp_c = [None] * in_class.n_hor
+	in_class.slow2act_c = [None] * in_class.n_hor
+	in_class.slow2pass_c = [None] * in_class.n_hor
+	in_class.slow_n_rel = [None] * in_class.n_hor
+	in_class.slow2act_n_req = [None] * in_class.n_hor
+	in_class.slow2pass_n_req = [None] * in_class.n_hor
+	in_class.slow_n_minimm = [None] * in_class.n_hor
+	in_class.slow_p_rel = [None] * in_class.n_hor
+	in_class.slow2act_p_req = [None] * in_class.n_hor
+	in_class.slow2pass_p_req = [None] * in_class.n_hor
+	in_class.slow_p_minimm = [None] * in_class.n_hor
+	in_class.pass_resp_c = [None] * in_class.n_hor
+	in_class.pass2act_c = [None] * in_class.n_hor
+	in_class.pass2act_n_rel = [None] * in_class.n_hor
+	in_class.pass2act_n_req = [None] * in_class.n_hor
+	in_class.pass_n_minimm = [None] * in_class.n_hor
+	in_class.pass2act_p_rel = [None] * in_class.n_hor
+	in_class.pass2act_p_req = [None] * in_class.n_hor
+	in_class.pass_p_minimm = [None] * in_class.n_hor
+	in_class.lit_met2act_p_req_t = [None] * in_class.n_hor
+	in_class.slow_c_ws = [None] * in_class.n_hor
+	in_class.co2_c_t = [None] * in_class.n_hor
+	in_class.erodibility = [None] * in_class.n_hor
+	in_class.sed_load_pix = [None] * in_class.n_hor
+	in_class.soil_loss = [None] * in_class.n_hor
+	in_class.trans_cap = [None] * in_class.n_hor
+	in_class.sed_av_n_pix = [None] * in_class.n_hor
+	in_class.sed_av_p_pix = [None] * in_class.n_hor
+	in_class.sed_av_k_pix = [None] * in_class.n_hor
+	in_class.n_soil_av_conc = [None] * in_class.n_hor
+	in_class.p_soil_av_conc = [None] * in_class.n_hor
+	in_class.k_soil_av_conc = [None] * in_class.n_hor
+	in_class.sed_av_n_pix = [None] * in_class.n_hor
+	in_class.sed_av_p_pix = [None] * in_class.n_hor
+	in_class.sed_av_k_pix = [None] * in_class.n_hor
+	in_class.sed_av_n_land = [None] * in_class.n_hor
+	in_class.sed_av_p_land = [None] * in_class.n_hor
+	in_class.sed_av_k_land = [None] * in_class.n_hor
+	in_class.act_c_conc = [None] * in_class.n_hor
+	in_class.slow_c_conc = [None] * in_class.n_hor
+	in_class.pass_c_conc = [None] * in_class.n_hor
+	in_class.erod_pix_act_c = [None] * in_class.n_hor
+	in_class.erod_pix_slow_c = [None] * in_class.n_hor
+	in_class.erod_pix_pass_c = [None] * in_class.n_hor
+	in_class.som_act_frac = [None] * in_class.n_hor
+	
+	in_class.rt_sys_depth = [None] * in_class.n_hor
+	in_class.rt_sys_depth_before = [None] * in_class.n_hor
+	in_class.rt_sys_vol = [None] * in_class.n_hor
+	in_class.rt_sys_vol_ha = [None] * in_class.n_hor
+	in_class.rt_sys_rad = [None] * in_class.n_hor
+	in_class.w_rt = [None] * in_class.n_hor
+	in_class.w_rtf = [None] * in_class.n_hor
+	in_class.w_rtc = [None] * in_class.n_hor
+	in_class.plant_av_wat = [None] * in_class.n_hor
+	in_class.n_plant_av = [None] * in_class.n_hor
+	in_class.p_plant_av = [None] * in_class.n_hor
+	in_class.k_plant_av = [None] * in_class.n_hor
+	in_class.plant_up_wat = [None] * in_class.n_hor
+	in_class.plant_up_n_t = [None] * in_class.n_hor
+	in_class.plant_up_p_t = [None] * in_class.n_hor
+	in_class.plant_up_k_t = [None] * in_class.n_hor
+	
+	in_class.lit_met_share = [None] * in_class.n_hor
+	in_class.lit_c = [None] * in_class.n_hor
+	in_class.lit_n = [None] * in_class.n_hor
+	in_class.lit_cn = [None] * in_class.n_hor
+	in_class.lit_met_c = [None] * in_class.n_hor
+	in_class.lit_met_n = [None] * in_class.n_hor
+	in_class.lit_met_prot_c = [None] * in_class.n_hor
+	in_class.lit_met_prot_n = [None] * in_class.n_hor
+	in_class.lit_met_prot_cn = [None] * in_class.n_hor
+	in_class.lit_met_p = [None] * in_class.n_hor
+	in_class.lit_met_cp = [None] * in_class.n_hor
+	in_class.lit_struc_c = [None] * in_class.n_hor
+	in_class.lit_struc_n = [None] * in_class.n_hor
+	in_class.lit_struc_p = [None] * in_class.n_hor
+	in_class.rt_sys_vol_ha_t = [None] * in_class.n_hor
+	in_class.rt_wt_wat_lin = [None] * in_class.n_hor
+	in_class.dw_rt = [None] * in_class.n_hor
+	in_class.w_rt = [None] * in_class.n_hor
+	in_class.dWDrt = [None] * in_class.n_hor
+	in_class.dw_rtcrs = [None] * in_class.n_hor
+	in_class.w_rt_pl_ini = [None] * in_class.n_hor
+	in_class.w_rt_pl = [None] * in_class.n_hor
+	in_class.dw_rtf = [None] * in_class.n_hor
+	in_class.len_rtf = [None] * in_class.n_hor
+	in_class.dwnrt_p = [None] * in_class.n_hor
+	in_class.wrt_wt_all_norm = [None] * in_class.n_hor
+	in_class.rt_sys_depth_overshoot = [None] * in_class.n_hor
+	in_class.rtc_sys_vol = [None] * in_class.n_hor
+	in_class.rtf_sys_vol = [None] * in_class.n_hor
+	in_class.rhizo_vol = [None] * in_class.n_hor
+	in_class.rhizo_in_overlap = [None] * in_class.n_hor
+	in_class.rhizo_share_overlap = [None] * in_class.n_hor
+	in_class.plant_up_wat_prel = [None] * in_class.n_hor
+	in_class.plant_up_wat_post = [None] * in_class.n_hor
+	in_class.n_plant_up = [None] * in_class.n_hor
+	in_class.p_plant_up = [None] * in_class.n_hor
+	in_class.k_plant_up = [None] * in_class.n_hor
+	in_class.n_plant_up_prel = [None] * in_class.n_hor
+	in_class.p_plant_up_prel = [None] * in_class.n_hor
+	in_class.k_plant_up_prel = [None] * in_class.n_hor
+	in_class.n_plant_up_post = [None] * in_class.n_hor
+	in_class.p_plant_up_post = [None] * in_class.n_hor
+	in_class.k_plant_up_post = [None] * in_class.n_hor
+	in_class.rt_lit_in_dm = [None] * in_class.n_hor
+	in_class.rt_lit_in_c = [None] * in_class.n_hor
+	in_class.rt_lit_in_met_c = [None] * in_class.n_hor
+	in_class.rt_lit_in_struc_c = [None] * in_class.n_hor
+	in_class.lit_in_c = [None] * in_class.n_hor
+	in_class.rt_lit_in_met_n = [None] * in_class.n_hor
+	in_class.rt_lit_in_struc_n = [None] * in_class.n_hor
+	in_class.rt_lit_in_met_p = [None] * in_class.n_hor
+	in_class.rt_lit_in_struc_p = [None] * in_class.n_hor
+	in_class.rt_lit_in_k = [None] * in_class.n_hor
+	in_class.lit_met_c_ws = [None] * in_class.n_hor
+	in_class.lit_met_cn = [None] * in_class.n_hor
+	in_class.lit_met_resp_c = [None] * in_class.n_hor
+	in_class.lit_met2act_c = [None] * in_class.n_hor
+	in_class.lit_metprot2met_c = [None] * in_class.n_hor
+	in_class.lit_metprot2met_n = [None] * in_class.n_hor
+	in_class.lit_met2act_n_rel = [None] * in_class.n_hor
+	in_class.lit_met2act_n_req = [None] * in_class.n_hor
+	in_class.lit_met2act_p_rel = [None] * in_class.n_hor
+	in_class.lit_met2act_p_req = [None] * in_class.n_hor
+	in_class.n_minimm4 = [None] * in_class.n_hor
+	in_class.p_minimm4 = [None] * in_class.n_hor
+	in_class.k_min4 = [None] * in_class.n_hor
+	in_class.n_minimm5 = [None] * in_class.n_hor
+	in_class.p_minimm5 = [None] * in_class.n_hor
+	in_class.k_min5 = [None] * in_class.n_hor
+	in_class.n_minimm6 = [None] * in_class.n_hor
+	in_class.p_minimm6 = [None] * in_class.n_hor
+	in_class.lit_struc2act_resp_c = [None] * in_class.n_hor
+	in_class.lit_struc2act_c = [None] * in_class.n_hor
+	in_class.lit_struc2act_n_rel = [None] * in_class.n_hor
+	in_class.lit_struc2act_n_req = [None] * in_class.n_hor
+	in_class.lit_struc2act_p_rel = [None] * in_class.n_hor
+	in_class.lit_struc2act_p_req = [None] * in_class.n_hor
+	in_class.lit_struc2slow_resp_c = [None] * in_class.n_hor
+	in_class.lit_struc2slow_c = [None] * in_class.n_hor
+	in_class.lit_struc2slow_n_rel = [None] * in_class.n_hor
+	in_class.lit_struc2slow_n_req = [None] * in_class.n_hor
+	in_class.lit_struc2slow_p_rel = [None] * in_class.n_hor
+	in_class.lit_struc2slow_p_req = [None] * in_class.n_hor
+	in_class.wat_av = [None] * in_class.n_hor
+
+	# GC added for root death due to pruning
+	in_class.w_rtf_pruned = [None] * in_class.n_hor
+	in_class.w_rtc_pruned = [None] * in_class.n_hor
+
+	# GC added for evap profile
+	in_class.bare_soil_evap_prel = [None] * in_class.n_hor
+	in_class.shaded_soil_evap_prel = [None] * in_class.n_hor
+	in_class.soil_evap = [None] * in_class.n_hor
+#	in_class.evap = [None] * in_class.n_hor
+	in_class.soil_depth = [None] * in_class.n_hor
+
+	# GC LeachA variables
+	in_class.percolation = [None] * in_class.n_hor
+	in_class.percolation_day = [None] * in_class.n_hor
+	in_class.infiltration_day = [None] * in_class.n_hor
+	in_class.theta_immob_ini = [None] * in_class.n_hor
+	in_class.theta_immob = [None] * in_class.n_hor
+	in_class.percolation_mob = [None] * in_class.n_hor
+	in_class.theta_mobile_prel = [None] * in_class.n_hor
+	in_class.theta_mobile_prel_ini = [None] * in_class.n_hor
+	in_class.percolation_pot = [None] * in_class.n_hor
+	in_class.percolation_out_pot = [None] * in_class.n_hor
+	in_class.percolation_in = [None] * in_class.n_hor
+	in_class.lateral_out_pot = [None] * in_class.n_hor
+	in_class.lateral_out_day = [None] * in_class.n_hor
+	in_class.lateral_in_day = [None] * in_class.n_hor
+	in_class.uptake_pot = [None] * in_class.n_hor
+	in_class.ksat_down = [None] * in_class.n_hor
+	in_class.wat_lat_transp_capacity = [None] * in_class.n_hor
+	in_class.thickness_down = [None] * in_class.n_hor
+	in_class.lateral_out = [None] * in_class.n_hor
+	in_class.lateral_rem = [None] * in_class.n_hor
+	in_class.lateral_change = [None] * in_class.n_hor
+	in_class.lateral_in = [None] * in_class.n_hor
+	in_class.theta_mobile_ini = [None] * in_class.n_hor
+	in_class.theta_mobile = [None] * in_class.n_hor
+	in_class.immob_vol = [None] * in_class.n_hor
+
+	in_class.n_soil_solute_conc_av = [None] * in_class.n_hor
+	in_class.n_soil_solute_conc_sorb = [None] * in_class.n_hor
+	in_class.n_soil_solute_sorb = [None] * in_class.n_hor
+	in_class.n_soil_solute_prec = [None] * in_class.n_hor
+	in_class.n_soil_solute_av = [None] * in_class.n_hor
+	in_class.n_soil_solute_conc_immob = [None] * in_class.n_hor
+	in_class.n_soil_solute_conc_mobile = [None] * in_class.n_hor
+	in_class.n_soil_solute_conc_sat = [None] * in_class.n_hor
+	in_class.n_soil_solute_tot = [None] * in_class.n_hor
+	in_class.n_soil_solute_av_pr = [None] * in_class.n_hor
+
+	in_class.n_soil_solute_con_leach = [None] * in_class.n_hor
+	in_class.n_percolation_day = [None] * in_class.n_hor
+	in_class.n_soil_solute_lateral_out_day = [None] * in_class.n_hor
+	in_class.n_soil_solute_lateral_in_day = [None] * in_class.n_hor
+	in_class.n_soil_solute_conc_mobile_ini = [None] * in_class.n_hor
+	in_class.n_soil_solute_conc_immob_ini = [None] * in_class.n_hor
+
+	in_class.ads_coeff_K = [None] * in_class.n_hor
+	in_class.k_soil_solute_conc_av = [None] * in_class.n_hor
+	in_class.k_soil_solute_conc_sorb = [None] * in_class.n_hor
+	in_class.k_soil_solute_sorb = [None] * in_class.n_hor
+	in_class.k_soil_solute_prec = [None] * in_class.n_hor
+	in_class.k_soil_solute_av = [None] * in_class.n_hor
+	in_class.k_soil_solute_conc_immob = [None] * in_class.n_hor
+	in_class.k_soil_solute_conc_mobile = [None] * in_class.n_hor
+	in_class.k_soil_solute_conc_sat = [None] * in_class.n_hor
+	in_class.k_soil_solute_tot = [None] * in_class.n_hor
+	in_class.k_soil_solute_av_pr = [None] * in_class.n_hor
+
+	in_class.k_soil_solute_con_leach = [None] * in_class.n_hor
+	in_class.k_percolation_day = [None] * in_class.n_hor
+	in_class.k_soil_solute_lateral_out_day = [None] * in_class.n_hor
+	in_class.k_soil_solute_lateral_in_day = [None] * in_class.n_hor
+	in_class.k_soil_solute_conc_mobile_ini = [None] * in_class.n_hor
+	in_class.k_soil_solute_conc_immob_ini = [None] * in_class.n_hor
+
+	in_class.ads_coeff_P = [None] * in_class.n_hor
+	in_class.p_soil_solute_conc_av = [None] * in_class.n_hor
+	in_class.p_soil_solute_conc_sorb = [None] * in_class.n_hor
+	in_class.p_soil_solute_sorb = [None] * in_class.n_hor
+	in_class.p_soil_solute_prec = [None] * in_class.n_hor
+	in_class.p_soil_solute_av = [None] * in_class.n_hor
+	in_class.p_soil_solute_conc_immob = [None] * in_class.n_hor
+	in_class.p_soil_solute_conc_mobile = [None] * in_class.n_hor
+	in_class.p_soil_solute_conc_sat = [None] * in_class.n_hor
+	in_class.p_soil_solute_tot = [None] * in_class.n_hor
+	in_class.p_soil_solute_av_pr = [None] * in_class.n_hor
+	in_class.p_soil_stable = [None] * in_class.n_hor
+	in_class.p_soil_desorp = [None] * in_class.n_hor
+	in_class.p_soil_sorp = [None] * in_class.n_hor
+	in_class.p_soil_desorp_theta = [None] * in_class.n_hor
+	in_class.p_soil_desorp_ph = [None] * in_class.n_hor
+
+	in_class.p_soil_solute_con_leach = [None] * in_class.n_hor
+	in_class.p_percolation_day = [None] * in_class.n_hor
+	in_class.p_soil_solute_lateral_out_day = [None] * in_class.n_hor
+	in_class.p_soil_solute_lateral_in_day = [None] * in_class.n_hor
+	in_class.p_soil_solute_conc_mobile_ini = [None] * in_class.n_hor
+	in_class.p_soil_solute_conc_immob_ini = [None] * in_class.n_hor
+
+	in_class.moist_tens = [None] * in_class.n_hor
+	in_class.capill_prel = [None] * in_class.n_hor
+	in_class.capill_prel2 = [None] * in_class.n_hor
+	in_class.N_capill = [None] * in_class.n_hor
+	in_class.theta_rel = [None] * in_class.n_hor
+	in_class.lit_c_t = [None] * in_class.n_hor
+	in_class.lit_n_t = [None] * in_class.n_hor
+
+# needed?
+	in_class.leach_vert_out_n_cm = [None] * in_class.n_hor
+	in_class.leach_vert_in_n_cm = [None] * in_class.n_hor
+	in_class.leach_vert_in_n = [None] * in_class.n_hor
+	in_class.leach_lat_out_n_cm = [None] * in_class.n_hor
+	in_class.leach_lat_in_n_cm = [None] * in_class.n_hor
+	in_class.leach_vert_out_k = [None] * in_class.n_hor
+	in_class.leach_vert_out_k_cm = [None] * in_class.n_hor
+	in_class.leach_vert_in_k = [None] * in_class.n_hor
+	in_class.leach_vert_in_p = [None] * in_class.n_hor
+
+	in_class.leach_k_solute_con = [None] * in_class.n_hor
+	in_class.leach_lat_in_k = [None] * in_class.n_hor
+	in_class.leach_lat_out_k = [None] * in_class.n_hor
+
+	in_class.Test7 = [None] * in_class.n_hor
+	in_class.Test8 = [None] * in_class.n_hor
+
+
+	return

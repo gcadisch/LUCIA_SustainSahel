@@ -1,0 +1,58 @@
+# Was bewirkt die initialisierung in initial_ic_part? Variablen in loop for LC in range(self.IC_rounds) sind bekannt
+# Und was in ini_soils? Variablen in loop for h in range(self.n_hor) sind bekannt
+Muss dict überhaupt in lucia initialisiert werden oder ist das durch ini_soils getan?
+# Muss dict von var[h] in lucia initialisiert werden? Prinzipiell ja, kann aber ausgelagert werden in ini_soils
+# Schadet eine doppelte Initialisierung in zwei verschiedenen Dateien? Ja, Initialisierung in ini mit = {} und [h] = {} und dann nochmal in dyn führt zu KeyError:0
+
+# Aufruf in doppeltem loop:
+# self.report(self.lit_k[h][LC], "lk{}_".format(h+1) + str(lc_string(LC)))
+# ------ Pit falls -------------------------------
+[LC] in doppeltem loop bedeutet, dass zwar beide LC-Durchgänge durchlaufen und reports mit Doppelindex ausgegeben werden können (var1H1SC, var1H1IC usw.).
+Problem entsteht dann wenn eine Variable auf beiden loops basiert, dann aber eine davon unterschlagen wird. Bsp:
+self.theta_crit[h] = (1 - self.depl_frac[LC]) * (self.fc[h] - self.pwp[h]) + self.pwp[h]
+theta_crit[h] läuft hier nicht über den LC loop und verwendet daher nur IC. So kommt es zu mv. Kann auch statt Fehlermeldungen falsche Werte generieren.
+Merge LC:
+self.som_act_frac_t[h] = self.som_act_frac[h][SC] + ifthenelse(self.LC_IC_bool != 0, self.som_act_frac[h][IC], 0)
+Merge hors:
+self.tr_red_drought_pr[LC] = self.tr_red_drought_pr[LC] + self.tr_red_drought[h][LC]
+# ------ Fehlermeldungen -------------------------
+keyError:0 heisst, die Variable ist nicht als Wert initialisiert (auch wenn evtl als leere Liste / dict). Oder doppelt als {} initialisiert, zB in ini und dyn
+pick a conversion function und anschliessend conversion of None type into PCRaster not possible heisst Variable ist nicht initialisiert
+Field object does not support indexing: Variable wurde ohne Listenindex initialisiert.
+TypeError: 'NoneType' object has no attribute '__getitem__': Variable nicht initialisiert
+TypeError: 'NoneType' object does not support item assignment: Variable nicht am loop Anfang als Liste initialisiert
+RuntimeError: pcraster.multicore sub: conversion of argument with type 'NoneType' to PCRaster not possible
+
+Top soil:
+h ist ein permanenter Schlüssel, der erhalten bleibt, auch wenn der Boden auf einem Teil der Pixel wegerodiert ist
+Unterscheidung if h == 0 heisst oberster Horizont, auch wenn Dicke = 0 ist
+Kann nicht sein, s Bsp Infiltration. Dort muss der oberste hor > 0 sein, sonst machts keinen Sinn
+			if h == 0:
+				self.theta[h] = max(0.9 * self.pwp[h], self.theta[h] + self.infiltration[h] + self.lateral[h]
+				+ ifthenelse(self.top_soil[h] == 1, 0, self.deep_inf_p * (self.thickness[h] / (self.lower_bound_p - self.lower_bound[0]))))
+
+			else:
+				self.theta[h] = max(0.9 * self.pwp[h], self.theta[h] + self.infiltration[h] + self.perco[h-1] + self.lateral[h]
+				+ ifthenelse(self.top_soil[h] == 1, 0, self.deep_inf_p * (self.thickness[h] / (self.lower_bound_p - self.lower_bound[0]))))
+			self.report(self.theta[h], "t1H{}_".format(h+1))
+
+if topsoil = 1 bezieht sich nur auf die Initialisierung
+self.soil_temp[h] = ifthenelse(self.top_soil == 1, scalar(20), 15)
+
+[h-1] sollte sich immer nur auf den jew Horizont und den darüberliegenden beziehen nicht  _p bis dahin (muss ja auch für h > 2 gelten!). Es sei denn bei jedem h wird aufaddiert.
+
+# ------- Konventionen -----------------
+_cm = cumulative
+_pr = profile	# Gehe alle _p[ durch --> _pl[ oder _pr[?
+_p = plant (individual, e.g. for root_sys_vol_pl) # Unterscheidung von Phosphorus _pl!
+_t = total over SC and IC
+
+# ------ PCR boolean conditions -------
+AND
+dumpAndHouseHold = booleanMap & booleanMap2
+OR
+dumpOrHouseHold = booleanMap | booleanMap2
+XOR (either is true but not both)
+dumpXorHouseHold = booleanMap ^ booleanMap2
+NOT
+notDump = ~ booleanMap

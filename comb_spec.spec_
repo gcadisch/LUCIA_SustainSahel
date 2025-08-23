@@ -1,0 +1,77 @@
+# -*- mode: python -*-
+
+block_cipher = None
+
+import os
+
+data_files = [('./libs/*.*', '.')]
+
+parse_a = Analysis([os.path.join(os.curdir, 'src\\lupy\\lu_arg_parse.py')],
+             pathex=[os.path.join(os.curdir, 'src\\lupy')],
+             binaries=None,
+             datas=data_files,
+             hiddenimports=[],
+             hookspath=[],
+             runtime_hooks=[],
+             excludes=[],
+             win_no_prefer_redirects=False,
+             win_private_assemblies=False,
+             cipher=block_cipher)
+
+lucia_a = Analysis(['LUCIA.pyw'],
+             pathex=[os.curdir],
+             binaries=None,
+             datas=data_files,
+             hiddenimports=[],
+             hookspath=[],
+             runtime_hooks=[],
+             excludes=[],
+             win_no_prefer_redirects=False,
+             win_private_assemblies=False,
+             cipher=block_cipher)
+
+MERGE((lucia_a, 'LUCIA', os.path.join('LUCIA', 'LUCIA' + '.exe')),
+      (parse_a, 'lu_arg_parse', os.path.join('LUCIA', 'lu_arg_parse' + '.exe')))
+
+lucia_pyz = PYZ(lucia_a.pure, lucia_a.zipped_data,
+             cipher=block_cipher)
+
+parse_pyz = PYZ(parse_a.pure, parse_a.zipped_data,
+             cipher=block_cipher)
+			 
+lucia_exe = EXE(lucia_pyz,
+          lucia_a.scripts,
+          exclude_binaries=True,
+          name='LUCIA',
+          debug=False,
+          strip=False,
+          upx=True,
+          console=True,
+		  icon=r'P:/logo.ico')
+
+#icon=os.path.abspath(os.path.join(os.curdir, 'pictures\\logo.png')))
+
+parse_exe = EXE(parse_pyz,
+          parse_a.scripts,
+          exclude_binaries=True,
+          name='lu_arg_parse',
+          debug=False,
+          strip=False,
+          upx=True,
+          console=True)
+		  
+lucia_coll = COLLECT(lucia_exe,
+               lucia_a.binaries,
+               lucia_a.zipfiles,
+               lucia_a.datas,
+               strip=False,
+               upx=True,
+               name='LUCIA')
+
+parse_coll = COLLECT(parse_exe,
+               parse_a.binaries,
+               parse_a.zipfiles,
+               parse_a.datas,
+               strip=False,
+               upx=True,
+               name='lu_arg_parse')
